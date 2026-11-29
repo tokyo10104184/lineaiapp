@@ -778,6 +778,7 @@ export default function Home() {
                         text: textToSend,
                         isEditing: false,
                         originalText: undefined,
+                        editHistory: [...(originalMessage.editHistory || []), originalMessage.text],
                         timestamp: new Date(),
                         imageUrl: originalMessage.imageUrl,
                     };
@@ -1706,10 +1707,36 @@ export default function Home() {
         if (conv.id === currentConversationId) {
           return {
             ...conv,
-            messages: conv.messages.map(m => (m.id === messageId ? { ...m, text: newText } : m)),
+            messages: conv.messages.map(m => (m.id === messageId
+              ? { ...m, text: newText, editHistory: [...(m.editHistory || []), m.text] }
+              : m)),
           };
         }
         return conv;
+      })
+    );
+  }, [currentConversationId]);
+
+  // Restores the text from before the most recent edit. Repeated clicks walk
+  // back through the whole edit history of that message.
+  const handleUndoMessageEdit = useCallback((messageId: string) => {
+    if (!currentConversationId) return;
+    setConversations(prevConvs =>
+      prevConvs.map(conv => {
+        if (conv.id !== currentConversationId) return conv;
+        return {
+          ...conv,
+          messages: conv.messages.map(m => {
+            if (m.id !== messageId) return m;
+            const history = m.editHistory || [];
+            if (history.length === 0) return m;
+            return {
+              ...m,
+              text: history[history.length - 1],
+              editHistory: history.slice(0, -1),
+            };
+          }),
+        };
       })
     );
   }, [currentConversationId]);
@@ -2104,6 +2131,7 @@ export default function Home() {
                                 handleCancelEditMessage={handleCancelEditMessage}
                                 handleSaveEditMessage={handleSaveEditMessage}
                                 handleEditMessage={handleEditMessage}
+                                handleUndoMessageEdit={handleUndoMessageEdit}
                                 handleRetry={handleRetry}
                                 handleContinueConversation={handleContinueConversation}
                                 handleOpenAIEditMessageModal={handleOpenAIEditMessageModal}

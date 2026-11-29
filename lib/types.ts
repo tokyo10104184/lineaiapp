@@ -7,6 +7,7 @@ export interface Message {
   imageUrl?: string
   isEditing?: boolean;
   originalText?: string;
+  editHistory?: string[];
   reasoning?: string;
 }
 

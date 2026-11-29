@@ -14,6 +14,7 @@ interface MessageItemProps {
   handleCancelEditMessage: () => void;
   handleSaveEditMessage: () => void;
   handleEditMessage: (id: string, text: string) => void;
+  handleUndoMessageEdit?: (id: string) => void;
   handleRetry: (id: string) => void;
   handleContinueConversation: () => void;
   handleOpenAIEditMessageModal?: (msg: Message) => void;
@@ -43,6 +44,7 @@ const MessageItem = React.memo(({
   handleCancelEditMessage,
   handleSaveEditMessage,
   handleEditMessage,
+  handleUndoMessageEdit,
   handleRetry,
   handleContinueConversation,
   handleOpenAIEditMessageModal,
@@ -219,6 +221,17 @@ const MessageItem = React.memo(({
             <div className={`text-xs flex flex-col justify-end whitespace-nowrap ${justifyContentClass === 'justify-end' ? 'items-end' : 'items-start'} ${timeAndReadStatusColor} flex-shrink-0`}>
               {lineThemeActive && msg.sender === 'user' && (<span className={`mb-0.5 ${msg.isRead ? timeAndReadStatusColor : 'text-transparent'}`}> {msg.isRead ? '既読' : '送信済'} </span>)}
               <span>{formatTime(msg.timestamp)}</span>
+              {handleUndoMessageEdit && msg.editHistory && msg.editHistory.length > 0 && (
+                <button
+                  onClick={() => handleUndoMessageEdit(msg.id)}
+                  disabled={isSending}
+                  className={`mt-1 flex items-center px-1.5 py-0.5 rounded-md text-[10px] transition-colors disabled:opacity-50 ${isDarkMode ? 'text-amber-300 hover:text-amber-200 hover:bg-slate-700' : 'text-amber-600 hover:text-amber-700 hover:bg-slate-200'}`}
+                  title={`編集前に戻す (${msg.editHistory.length}件)`}
+                >
+                  <FaUndo size={9} className="mr-1" />
+                  元に戻す
+                </button>
+              )}
               {msg.sender === 'user' && !currentConversation?.isCharToCharConversation && !isSending && (
                 <button
                   onClick={() => handleEditMessage(msg.id, msg.text)}
