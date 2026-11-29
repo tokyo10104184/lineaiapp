@@ -38,12 +38,18 @@ function buildOpenAICompatibleUrl(baseUrl: string, path: string): string {
   return `${withoutChatCompletions}${path}`;
 }
 
-// Provider-specific translation of the user-configured thinking budget.
+// Provider-specific translation of the thinking settings.
 // Gemini 2.5 accepts an explicit token budget; newer Gemini models use effort
-// tiers instead. OpenRouter and OpenAI-compatible endpoints use reasoning.max_tokens.
+// tiers instead. OpenRouter and OpenAI-compatible endpoints use the reasoning object.
 function getThinkingParams(selectedProvider: AIProvider, payload: ChutesApiRequestBody): Record<string, unknown> {
-  const budget = payload.thinkingBudget;
-  if (!budget || budget <= 0) return {};
+  const requestedBudget = payload.thinkingBudget;
+  const budget = requestedBudget && requestedBudget > 0 ? Math.floor(requestedBudget) : undefined;
+  const force = payload.forceThinking === true;
+
+  if (!budget && !force) return {};
+
+  const budgetToEffort = (value: number) =>
+    value <= 1024 ? 'low' : value <= 8192 ? 'medium' : 'high';
 
   if (selectedProvider === 'gemini') {
     if (/gemini-2\.5/i.test(payload.model || '')) {
@@ -51,22 +57,29 @@ function getThinkingParams(selectedProvider: AIProvider, payload: ChutesApiReque
         extra_body: {
           google: {
             thinking_config: {
-              thinking_budget: Math.floor(budget),
+              thinking_budget: budget ?? 1024,
               include_thoughts: true,
             },
           },
         },
       };
     }
-    const effort = budget <= 1024 ? 'low' : budget <= 8192 ? 'medium' : 'high';
-    return { reasoning_effort: effort };
+    // Gemini 3/4 do not support thinking_budget; use an effort tier to force it.
+    return { reasoning_effort: budget ? budgetToEffort(budget) : 'medium' };
   }
 
   if (selectedProvider === 'openrouter' || selectedProvider === 'custom') {
-    return { reasoning: { max_tokens: Math.floor(budget) } };
+    const reasoning: Record<string, unknown> = {};
+    if (force) reasoning.enabled = true;
+    if (budget) reasoning.max_tokens = budget;
+    return { reasoning };
   }
 
-  // Other providers have no documented thinking budget parameter.
+  // Best-effort OpenAI-style hint for other providers when explicitly forced.
+  if (force) {
+    return { reasoning_effort: budget ? budgetToEffort(budget) : 'medium' };
+  }
+
   return {};
 }
 

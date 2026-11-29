@@ -36,6 +36,8 @@ interface SettingsModalProps {
   setThinkingBudgetEnabled?: (enabled: boolean) => void;
   thinkingBudget?: number;
   setThinkingBudget?: (budget: number) => void;
+  forceThinking?: boolean;
+  setForceThinking?: (enabled: boolean) => void;
   lineThemeActive: boolean;
   setLineThemeActive: (lineThemeActive: boolean) => void;
   allowAICustomTextColor: boolean;
@@ -107,6 +109,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   setThinkingBudgetEnabled,
   thinkingBudget = 2048,
   setThinkingBudget,
+  forceThinking = false,
+  setForceThinking,
   lineThemeActive,
   setLineThemeActive,
   allowAICustomTextColor,
@@ -548,6 +552,12 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
               <input type="range" min="0.1" max="1.5" step="0.1" value={temperature} onChange={(e) => setTemperature(parseFloat(e.target.value))} className={`w-full h-2 rounded-lg appearance-none cursor-pointer ${isDarkMode ? 'bg-slate-700 accent-indigo-500' : 'bg-slate-200 accent-indigo-500'}`} />
             </div>
+            <ToggleSwitch
+              label="Thinkingを必ず有効化"
+              description="対応モデルで推論（思考）を強制的にオンにします。"
+              enabled={forceThinking}
+              onToggle={() => setForceThinking && setForceThinking(!forceThinking)}
+            />
             <ToggleSwitch
               label="Thinking予算を指定"
               description="推論モデルが考えるのに使えるトークン数を指定します（対応プロバイダーのみ）。"

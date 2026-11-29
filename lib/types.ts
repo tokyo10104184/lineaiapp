@@ -77,5 +77,6 @@ export interface ChutesApiRequestBody {
   cloudflareAccountId?: string;
   baseUrl?: string;
   thinkingBudget?: number;
+  forceThinking?: boolean;
   stream?: boolean;
 }
