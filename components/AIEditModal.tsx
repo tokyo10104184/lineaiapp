@@ -16,6 +16,7 @@ interface AIEditModalProps {
   provider?: AIProvider;
   apiKey?: string;
   cloudflareAccountId?: string;
+  baseUrl?: string;
   personaPrompts?: Record<CreatorPersona, string>;
   onSavePersonaPrompts?: (prompts: Record<CreatorPersona, string>) => void;
 }
@@ -33,6 +34,7 @@ const AIEditModal: React.FC<AIEditModalProps> = ({
   provider,
   apiKey,
   cloudflareAccountId,
+  baseUrl,
   personaPrompts,
   onSavePersonaPrompts,
 }) => {
@@ -92,6 +94,7 @@ const AIEditModal: React.FC<AIEditModalProps> = ({
           provider,
           apiKey,
           cloudflareAccountId,
+          baseUrl,
           expertPersonaPrompt,
         }),
       });

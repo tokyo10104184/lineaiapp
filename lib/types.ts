@@ -47,7 +47,17 @@ export interface Conversation {
   groupParticipantIds?: string[];
 }
 
-export type AIProvider = 'openrouter' | 'gemini' | 'groq' | 'numes' | 'cloudflare';
+export type AIProvider = 'openrouter' | 'gemini' | 'groq' | 'numes' | 'cloudflare' | 'custom';
+
+// User-defined OpenAI-compatible endpoint. Each entry keeps its own API key,
+// which is persisted locally in the browser (localStorage).
+export interface CustomEndpoint {
+  id: string;
+  name: string;
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+}
 
 export interface ChutesApiRequestBody {
   model: string;
@@ -58,5 +68,6 @@ export interface ChutesApiRequestBody {
   provider?: AIProvider;
   apiKey?: string;
   cloudflareAccountId?: string;
+  baseUrl?: string;
   stream?: boolean;
 }

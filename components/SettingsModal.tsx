@@ -1,6 +1,6 @@
 import React from 'react';
-import { FaTimes } from 'react-icons/fa';
-import { AIProvider } from '../lib/types';
+import { FaTimes, FaPlus, FaTrash } from 'react-icons/fa';
+import { AIProvider, CustomEndpoint } from '../lib/types';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -8,6 +8,10 @@ interface SettingsModalProps {
   isDarkMode: boolean;
   provider?: AIProvider;
   setProvider?: (provider: AIProvider) => void;
+  customEndpoints?: CustomEndpoint[];
+  setCustomEndpoints?: React.Dispatch<React.SetStateAction<CustomEndpoint[]>>;
+  selectedCustomEndpointId?: string;
+  setSelectedCustomEndpointId?: (id: string) => void;
   geminiApiKey?: string;
   setGeminiApiKey?: (key: string) => void;
   groqApiKey?: string;
@@ -69,6 +73,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   isDarkMode,
   provider = 'openrouter',
   setProvider,
+  customEndpoints = [],
+  setCustomEndpoints,
+  selectedCustomEndpointId = '',
+  setSelectedCustomEndpointId,
   geminiApiKey = '',
   setGeminiApiKey,
   groqApiKey = '',
@@ -101,6 +109,39 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   const textColor = isDarkMode ? 'text-slate-200' : 'text-slate-700';
   const inputBgColor = isDarkMode ? 'bg-slate-700' : 'bg-slate-100';
   const borderColor = isDarkMode ? 'border-slate-600' : 'border-slate-300';
+
+  const selectedEndpoint = customEndpoints.find((ep) => ep.id === selectedCustomEndpointId) || null;
+
+  const addCustomEndpoint = () => {
+    if (!setCustomEndpoints) return;
+    const id =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `custom-${Date.now()}`;
+    const newEndpoint: CustomEndpoint = {
+      id,
+      name: `カスタム ${customEndpoints.length + 1}`,
+      baseUrl: '',
+      apiKey: '',
+      model: '',
+    };
+    setCustomEndpoints((prev) => [...prev, newEndpoint]);
+    if (setSelectedCustomEndpointId) setSelectedCustomEndpointId(id);
+  };
+
+  const updateCustomEndpoint = (id: string, patch: Partial<CustomEndpoint>) => {
+    if (!setCustomEndpoints) return;
+    setCustomEndpoints((prev) => prev.map((ep) => (ep.id === id ? { ...ep, ...patch } : ep)));
+  };
+
+  const removeCustomEndpoint = (id: string) => {
+    if (!setCustomEndpoints) return;
+    const next = customEndpoints.filter((ep) => ep.id !== id);
+    setCustomEndpoints(next);
+    if (selectedCustomEndpointId === id && setSelectedCustomEndpointId) {
+      setSelectedCustomEndpointId(next[0]?.id || '');
+    }
+  };
 
 
   return (
@@ -182,6 +223,24 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                 >
                   Cloudflare
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (setProvider) setProvider('custom');
+                    if (customEndpoints.length === 0) {
+                      addCustomEndpoint();
+                    } else if (!selectedCustomEndpointId && setSelectedCustomEndpointId) {
+                      setSelectedCustomEndpointId(customEndpoints[0].id);
+                    }
+                  }}
+                  className={`py-2 px-3 text-sm font-medium rounded-lg border transition-colors ${
+                    provider === 'custom'
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : `${inputBgColor} ${textColor} ${borderColor}`
+                  }`}
+                >
+                  カスタム
+                </button>
               </div>
             </div>
             {provider === 'gemini' && (
@@ -259,6 +318,103 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
               </div>
             )}
+            {provider === 'custom' && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="block text-sm font-medium">カスタムエンドポイント</label>
+                  <button
+                    type="button"
+                    onClick={addCustomEndpoint}
+                    className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
+                  >
+                    <FaPlus size={10} /> 追加
+                  </button>
+                </div>
+                {customEndpoints.length === 0 ? (
+                  <p className={`text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                    まだエンドポイントがありません。「追加」からOpenAI互換APIを登録してください。
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {customEndpoints.map((ep) => {
+                      const isSelected = ep.id === selectedCustomEndpointId;
+                      return (
+                        <div
+                          key={ep.id}
+                          className={`flex items-center gap-2 rounded-lg border transition-colors ${
+                            isSelected
+                              ? 'border-indigo-500 bg-indigo-500/10'
+                              : `${borderColor} ${isDarkMode ? 'hover:bg-slate-700/60' : 'hover:bg-slate-50'}`
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setSelectedCustomEndpointId && setSelectedCustomEndpointId(ep.id)}
+                            className="flex-1 min-w-0 text-left px-3 py-2"
+                          >
+                            <span className={`block text-sm font-medium truncate ${isSelected ? 'text-indigo-400' : ''}`}>
+                              {ep.name || '名称未設定'}
+                            </span>
+                            <span className={`block text-xs truncate ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                              {ep.baseUrl || 'URL未設定'}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeCustomEndpoint(ep.id)}
+                            aria-label={`${ep.name || 'エンドポイント'}を削除`}
+                            className="p-2 text-slate-400 hover:text-red-500 transition-colors"
+                          >
+                            <FaTrash size={12} />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                {selectedEndpoint && (
+                  <div className="space-y-3 pt-1">
+                    <div>
+                      <label className="block text-sm font-medium mb-1.5">表示名</label>
+                      <input
+                        type="text"
+                        className={`w-full px-3 py-2.5 border rounded-lg text-sm shadow-sm ${inputBgColor} ${textColor} ${borderColor} focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors`}
+                        value={selectedEndpoint.name}
+                        onChange={(e) => updateCustomEndpoint(selectedEndpoint.id, { name: e.target.value })}
+                        placeholder="例: 自宅サーバー / Ollama"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-1.5">エンドポイントURL</label>
+                      <input
+                        type="text"
+                        inputMode="url"
+                        className={`w-full px-3 py-2.5 border rounded-lg text-sm shadow-sm ${inputBgColor} ${textColor} ${borderColor} focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors`}
+                        value={selectedEndpoint.baseUrl}
+                        onChange={(e) => updateCustomEndpoint(selectedEndpoint.id, { baseUrl: e.target.value })}
+                        placeholder="https://api.example.com/v1"
+                      />
+                      <div className={`text-xs mt-1.5 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                        OpenAI互換APIのベースURL。末尾の /chat/completions は自動で補完されます。
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-1.5">APIキー</label>
+                      <input
+                        type="password"
+                        className={`w-full px-3 py-2.5 border rounded-lg text-sm shadow-sm ${inputBgColor} ${textColor} ${borderColor} focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors`}
+                        value={selectedEndpoint.apiKey}
+                        onChange={(e) => updateCustomEndpoint(selectedEndpoint.id, { apiKey: e.target.value })}
+                        placeholder="sk-..."
+                      />
+                      <div className={`text-xs mt-1.5 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                        このエンドポイント専用のAPIキーです。ブラウザ（localStorage）にのみ保存されます。
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
             <div>
               <label className={`block text-sm font-medium mb-1.5`}>AIモデル</label>
               <input
@@ -275,6 +431,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                     ? "例: openai/gpt-6-luna"
                     : provider === 'cloudflare'
                     ? "例: @cf/meta/llama-3.1-8b-instruct"
+                    : provider === 'custom'
+                    ? "例: gpt-4o-mini / llama3.1"
                     : "例: xiaomi/mimo-v2-flash:free"
                 }
               />
@@ -287,6 +445,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                   ? 'NumesのモデルIDを入力してください (例: openai/gpt-6-luna)'
                   : provider === 'cloudflare'
                   ? 'Cloudflare Workers AIのモデル名を入力してください (例: @cf/meta/llama-3.1-8b-instruct)'
+                  : provider === 'custom'
+                  ? '選択中のカスタムエンドポイントで使うモデルIDを入力してください。'
                   : 'OpenRouterなどのモデルIDを直接入力してください。'}
               </div>
             </div>

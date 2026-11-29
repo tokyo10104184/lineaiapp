@@ -154,6 +154,45 @@ export async function getAiResponseRaw(payload: ChutesApiRequestBody, stream: bo
     }
 
     return response;
+  } else if (selectedProvider === 'custom') {
+    const apiKey = payload.apiKey;
+    const baseUrl = payload.baseUrl?.trim();
+
+    if (!apiKey) {
+      throw new Error("カスタムエンドポイントのAPIキーが設定されていません。設定画面からAPIキーを入力してください。");
+    }
+    if (!baseUrl) {
+      throw new Error("カスタムエンドポイントのURLが設定されていません。設定画面からエンドポイントURLを入力してください。");
+    }
+
+    // Accept either a base URL (e.g. https://api.example.com/v1) or a full
+    // chat completions URL. Everything else is treated as OpenAI-compatible.
+    const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
+    const endpointUrl = /\/chat\/completions$/i.test(normalizedBaseUrl)
+      ? normalizedBaseUrl
+      : `${normalizedBaseUrl}/chat/completions`;
+
+    const response = await fetch(endpointUrl, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: model,
+        messages: messages,
+        temperature: temperature,
+        stream: stream,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("Custom endpoint API Error:", response.status, errorText);
+      throw new Error(`カスタムエンドポイント API error: ${errorText}`);
+    }
+
+    return response;
   } else {
     const apiKey = payload.apiKey || process.env.OPENROUTER_API_KEY;
     if (!apiKey) {

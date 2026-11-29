@@ -101,13 +101,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  const { character, instruction, model, provider, apiKey, cloudflareAccountId, expertPersonaPrompt } = req.body as {
+  const { character, instruction, model, provider, apiKey, cloudflareAccountId, baseUrl, expertPersonaPrompt } = req.body as {
     character?: Character;
     instruction?: string;
     model?: string;
     provider?: AIProvider;
     apiKey?: string;
     cloudflareAccountId?: string;
+    baseUrl?: string;
     expertPersonaPrompt?: string;
   };
 
@@ -141,6 +142,7 @@ ${instruction}
       provider,
       apiKey,
       cloudflareAccountId,
+      baseUrl,
     };
 
     const reply = await getAiResponse(aiPayload);
