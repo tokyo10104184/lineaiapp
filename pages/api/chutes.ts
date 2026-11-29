@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getAiResponse, getAiResponseRaw } from '../../lib/ai';
+import { getAiResponseRaw, getAiResponseWithReasoning } from '../../lib/ai';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
@@ -39,8 +39,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
   } else {
     try {
-      const reply = await getAiResponse(req.body);
-      res.status(200).json({ reply: reply });
+      const { reply, reasoning } = await getAiResponseWithReasoning(req.body);
+      res.status(200).json({ reply, reasoning });
     } catch (error: any) {
       res.status(500).json({ error: error.message || "内部サーバーエラーが発生しました。" });
     }

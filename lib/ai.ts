@@ -1,4 +1,5 @@
 import { ChutesApiRequestBody, AIProvider, AvailableModel } from './types'; // Assuming this type exists and is relevant
+import { extractThinking } from './thinking';
 
 export function normalizeMessages(messages: Array<{ role: string; content: any; [key: string]: any }>) {
   if (!messages || messages.length === 0) return messages;
@@ -255,7 +256,10 @@ function extractTextContent(content: any): string {
 }
 
 // This function encapsulates the logic for calling AI APIs (OpenRouter / Gemini / Groq / Numes / Cloudflare).
-export async function getAiResponse(payload: ChutesApiRequestBody): Promise<string> {
+// It also returns the model's reasoning when the response exposes it.
+export async function getAiResponseWithReasoning(
+  payload: ChutesApiRequestBody
+): Promise<{ reply: string; reasoning?: string }> {
   const response = await getAiResponseRaw(payload, false);
   const data = await response.json();
 
@@ -271,8 +275,6 @@ export async function getAiResponse(payload: ChutesApiRequestBody): Promise<stri
 
   const rawContent =
     choice?.message?.content ??
-    choice?.message?.reasoning ??
-    choice?.message?.reasoning_content ??
     choice?.text ??
     result?.response ??
     result?.choices?.[0]?.message?.content ??
@@ -281,9 +283,22 @@ export async function getAiResponse(payload: ChutesApiRequestBody): Promise<stri
     data.response ??
     data.text;
 
-  const reply = extractTextContent(rawContent).trim();
+  const split = extractThinking(extractTextContent(rawContent));
+  const reply = split.text.trim();
 
-  if (!reply) {
+  const messageReasoning =
+    choice?.message?.reasoning ??
+    choice?.message?.reasoning_content ??
+    choice?.message?.reasoning_text ??
+    result?.choices?.[0]?.message?.reasoning;
+
+  const reasoning =
+    [split.reasoning, typeof messageReasoning === 'string' ? messageReasoning : undefined]
+      .filter(Boolean)
+      .join('\n\n')
+      .trim() || undefined;
+
+  if (!reply && !reasoning) {
     console.error("No reply from API:", JSON.stringify(data));
     if (choice?.finish_reason) {
       throw new Error(`API returned empty response (finish_reason: ${choice.finish_reason}).`);
@@ -291,6 +306,11 @@ export async function getAiResponse(payload: ChutesApiRequestBody): Promise<stri
     throw new Error("No reply from API.");
   }
 
+  return { reply, reasoning };
+}
+
+export async function getAiResponse(payload: ChutesApiRequestBody): Promise<string> {
+  const { reply } = await getAiResponseWithReasoning(payload);
   return reply;
 }
 

@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { FaUserCircle, FaUndo, FaSave, FaRedo, FaPlay, FaEdit, FaMagic } from 'react-icons/fa';
+import { FaUserCircle, FaUndo, FaSave, FaRedo, FaPlay, FaEdit, FaMagic, FaBrain } from 'react-icons/fa';
 import { Message, Character, Conversation } from '../lib/types';
 
 interface MessageItemProps {
@@ -148,6 +148,23 @@ const MessageItem = React.memo(({
             </div>
           ) : (
             <div className={bubbleClass}>
+              {msg.reasoning && (
+                <details className="mb-2 w-full text-left">
+                  <summary className={`flex items-center gap-1.5 cursor-pointer select-none text-xs font-medium ${isDarkMode ? 'text-indigo-300 hover:text-indigo-200' : 'text-indigo-600 hover:text-indigo-800'}`}>
+                    <FaBrain size={11} />
+                    <span>思考過程</span>
+                  </summary>
+                  <div className={`mt-1.5 max-h-60 overflow-y-auto custom-scrollbar whitespace-pre-wrap break-words rounded-lg p-2 text-xs leading-relaxed ${isDarkMode ? 'bg-slate-700/70 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
+                    {msg.reasoning}
+                  </div>
+                </details>
+              )}
+              {isSending && msg.reasoning && !msg.text && (
+                <div className={`mb-1 flex items-center gap-1.5 text-xs italic ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-indigo-400" />
+                  思考中...
+                </div>
+              )}
               {msg.imageUrl && (<img src={msg.imageUrl} alt="送信された画像" className="max-w-full max-h-60 rounded-lg mb-2 cursor-pointer shadow-sm" onClick={() => window.open(msg.imageUrl, '_blank')} />)}
               {msg.text &&
                 <div

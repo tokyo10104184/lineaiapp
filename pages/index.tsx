@@ -23,6 +23,7 @@ import RemixTreeModal from '../components/RemixTreeModal';
 import { FORMATTING_INSTRUCTIONS_PROMPT, CREATOR_PERSONA_PROMPTS } from '../lib/prompts';
 import { Message, Character, Conversation, ChutesApiRequestBody, EmotionGauges, AIProvider, CustomEndpoint } from '../lib/types';
 import { renderFormattedText, getOrCreateAnonymousUserId } from '../lib/utils';
+import { extractThinking, extractDeltaReasoning } from '../lib/thinking';
 
 // --- Constants ---
 const SWIPE_THRESHOLD = 50;
@@ -68,6 +69,20 @@ const cleanAIReply = (reply: string): string => {
   ];
   patternsToRemove.forEach(pattern => { cleanedReply = cleanedReply.replace(pattern, '').trim(); });
   return cleanedReply.trim();
+};
+
+// Separates inline thinking tags (and optional API-provided reasoning) from
+// the visible answer so both can be stored on the message.
+const cleanAIReplyWithReasoning = (reply: string, apiReasoning?: string) => {
+  const split = extractThinking(reply || '');
+  const reasoning = [split.reasoning, apiReasoning]
+    .filter(Boolean)
+    .join('\n\n')
+    .trim();
+  return {
+    text: cleanAIReply(split.text),
+    reasoning: reasoning || undefined,
+  };
 };
 
 
@@ -842,12 +857,12 @@ export default function Home() {
                     }
                     const data = await response.json();
                     let rawReply = data.reply || 'エラーが発生しました。応答がありません。';
-                    let cleanedReply = cleanAIReply(rawReply);
-                    const finalReplyText = cleanedReply.replace(/\[感情:.+?\]/, '').trim();
+                    const cleaned = cleanAIReplyWithReasoning(rawReply, data.reasoning);
+                    const finalReplyText = cleaned.text.replace(/\[感情:.+?\]/, '').trim();
 
                     const aiMessage: Message = {
                         id: `${Date.now()}-${aiCharacterId}`, sender: aiCharacterId,
-                        text: finalReplyText, timestamp: new Date(), isRead: true
+                        text: finalReplyText, reasoning: cleaned.reasoning, timestamp: new Date(), isRead: true
                     };
 
                     setConversations(prev => prev.map(conv =>
@@ -929,6 +944,7 @@ export default function Home() {
                 const reader = response.body.getReader();
                 const decoder = new TextDecoder();
                 let accumulatedReply = '';
+                let accumulatedReasoning = '';
                 let buffer = '';
 
                 while (true) {
@@ -945,27 +961,31 @@ export default function Home() {
                         if (dataStr === '[DONE]') continue;
                         try {
                             const parsed = JSON.parse(dataStr);
-                            const content = parsed.choices?.[0]?.delta?.content || parsed.choices?.[0]?.text || parsed.result?.response || '';
-                            if (content) {
-                                accumulatedReply += content;
-                                const cleaned = cleanAIReply(accumulatedReply);
+                            const delta = parsed.choices?.[0]?.delta || {};
+                            const content = delta.content || parsed.choices?.[0]?.text || parsed.result?.response || '';
+                            const deltaReasoning = extractDeltaReasoning(delta);
+                            if (deltaReasoning) accumulatedReasoning += deltaReasoning;
+                            if (content || deltaReasoning) {
+                                accumulatedReply += content || '';
+                                const cleaned = cleanAIReplyWithReasoning(accumulatedReply, accumulatedReasoning);
                                 setConversations(prev => prev.map(conv => {
                                     if (conv.id !== currentConversationId) return conv;
                                     return {
                                         ...conv,
-                                        messages: conv.messages.map(m => m.id === aiMessageId ? { ...m, text: cleaned } : m)
+                                        messages: conv.messages.map(m => m.id === aiMessageId ? { ...m, text: cleaned.text, reasoning: cleaned.reasoning } : m)
                                     };
                                 }));
                             }
                         } catch (e) {}
                     }
                 }
-                const finalReplyText = cleanAIReply(accumulatedReply);
+                const cleaned = cleanAIReplyWithReasoning(accumulatedReply, accumulatedReasoning);
+                const finalReplyText = cleaned.text;
                 setConversations(prev => prev.map(conv => {
                     if (conv.id !== currentConversationId) return conv;
                     return {
                         ...conv,
-                        messages: conv.messages.map(m => m.id === aiMessageId ? { ...m, text: finalReplyText } : m)
+                        messages: conv.messages.map(m => m.id === aiMessageId ? { ...m, text: finalReplyText, reasoning: cleaned.reasoning } : m)
                     };
                 }));
             } else {
@@ -978,12 +998,14 @@ export default function Home() {
                 const data = await response.json();
                 let rawReply = data.reply || 'エラーが発生しました。応答がありません。';
 
-                const finalReplyText = cleanAIReply(rawReply);
+                const cleaned = cleanAIReplyWithReasoning(rawReply, data.reasoning);
 
                 const aiMessage: Message = {
                     id: `${Date.now()}-ai`,
                     sender: currentCharacterForNormalChat.id,
-                    text: finalReplyText, timestamp: new Date(), isRead: false
+                    text: cleaned.text,
+                    reasoning: cleaned.reasoning,
+                    timestamp: new Date(), isRead: false
                 };
                 setConversations(prev => prev.map(conv =>
                     conv.id === currentConversationId ? { ...conv, messages: [...conv.messages, aiMessage] } : conv
@@ -1180,12 +1202,12 @@ export default function Home() {
         })
         .then(data => {
           let rawReply = data.reply || '...';
-          let cleanedReply = cleanAIReply(rawReply);
-          const finalReplyText = cleanedReply.replace(/\[感情:.+?\]/, '').trim();
+          const cleaned = cleanAIReplyWithReasoning(rawReply, data.reasoning);
+          const finalReplyText = cleaned.text.replace(/\[感情:.+?\]/, '').trim();
 
           const aiMessage: Message = {
             id: `${Date.now()}-${speakerCharId}`, sender: speakerCharId,
-            text: finalReplyText, timestamp: new Date(), isRead: true
+            text: finalReplyText, reasoning: cleaned.reasoning, timestamp: new Date(), isRead: true
           };
 
           setConversations(prev => prev.map(conv =>
@@ -1555,6 +1577,7 @@ export default function Home() {
           const reader = response.body.getReader();
           const decoder = new TextDecoder();
           let accumulatedReply = '';
+          let accumulatedReasoning = '';
           let buffer = '';
 
           while (true) {
@@ -1571,27 +1594,30 @@ export default function Home() {
                   if (dataStr === '[DONE]') continue;
                   try {
                       const parsed = JSON.parse(dataStr);
-                      const content = parsed.choices?.[0]?.delta?.content || parsed.choices?.[0]?.text || parsed.result?.response || '';
-                      if (content) {
-                          accumulatedReply += content;
-                          const cleaned = cleanAIReply(accumulatedReply);
+                      const delta = parsed.choices?.[0]?.delta || {};
+                      const content = delta.content || parsed.choices?.[0]?.text || parsed.result?.response || '';
+                      const deltaReasoning = extractDeltaReasoning(delta);
+                      if (deltaReasoning) accumulatedReasoning += deltaReasoning;
+                      if (content || deltaReasoning) {
+                          accumulatedReply += content || '';
+                          const cleaned = cleanAIReplyWithReasoning(accumulatedReply, accumulatedReasoning);
                           setConversations(prev => prev.map(conv => {
                               if (conv.id !== currentConversationId) return conv;
                               return {
                                   ...conv,
-                                  messages: conv.messages.map(m => m.id === aiMessageId ? { ...m, text: cleaned } : m)
+                                  messages: conv.messages.map(m => m.id === aiMessageId ? { ...m, text: cleaned.text, reasoning: cleaned.reasoning } : m)
                               };
                           }));
                       }
                   } catch (e) {}
               }
           }
-          const finalReplyText = cleanAIReply(accumulatedReply);
+          const cleaned = cleanAIReplyWithReasoning(accumulatedReply, accumulatedReasoning);
           setConversations(prev => prev.map(conv => {
               if (conv.id !== currentConversationId) return conv;
               return {
                   ...conv,
-                  messages: conv.messages.map(m => m.id === aiMessageId ? { ...m, text: finalReplyText } : m)
+                  messages: conv.messages.map(m => m.id === aiMessageId ? { ...m, text: cleaned.text, reasoning: cleaned.reasoning } : m)
               };
           }));
       } else {
@@ -1599,8 +1625,8 @@ export default function Home() {
           if (!response.ok) { const errorData = await response.text(); throw new Error(`HTTP error! status: ${response.status}, message: ${errorData}`); }
           const data = await response.json();
           let rawReply = data.reply || 'エラーが発生しました。応答がありません。';
-          const finalReplyText = cleanAIReply(rawReply);
-          const aiMessage: Message = { id: `${Date.now()}-ai-continue`, sender: currentCharacterForNormalChat.id, text: finalReplyText, timestamp: new Date(), isRead: false };
+          const cleaned = cleanAIReplyWithReasoning(rawReply, data.reasoning);
+          const aiMessage: Message = { id: `${Date.now()}-ai-continue`, sender: currentCharacterForNormalChat.id, text: cleaned.text, reasoning: cleaned.reasoning, timestamp: new Date(), isRead: false };
           setConversations(prev => prev.map(conv => conv.id === currentConversationId ? { ...conv, messages: [...conv.messages, aiMessage] } : conv));
       }
     } catch (error) {

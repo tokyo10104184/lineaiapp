@@ -7,6 +7,7 @@ export interface Message {
   imageUrl?: string
   isEditing?: boolean;
   originalText?: string;
+  reasoning?: string;
 }
 
 export interface EmotionGauges {
