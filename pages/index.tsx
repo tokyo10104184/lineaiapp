@@ -1912,8 +1912,6 @@ export default function Home() {
         setThinkingBudgetEnabled={setThinkingBudgetEnabled}
         thinkingBudget={thinkingBudget}
         setThinkingBudget={setThinkingBudget}
-        forceThinking={forceThinking}
-        setForceThinking={setForceThinking}
         lineThemeActive={lineThemeActive}
         setLineThemeActive={setLineThemeActive}
         allowAICustomTextColor={allowAICustomTextColor}
@@ -2234,6 +2232,22 @@ export default function Home() {
                             <FaPaperPlane size={18}/>
                           </button>
                         )}
+                      </div>
+                      <div className="mt-1.5 flex justify-end">
+                        <button
+                          onClick={() => setForceThinking(!forceThinking)}
+                          className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
+                            forceThinking
+                              ? 'bg-indigo-600 text-white hover:bg-indigo-700'
+                              : isDarkMode
+                                ? 'bg-slate-700 text-slate-300 hover:bg-slate-600'
+                                : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
+                          }`}
+                          title="Thinkingを必ず有効化"
+                        >
+                          <FaBrain size={11} />
+                          Thinking {forceThinking ? 'ON' : 'OFF'}
+                        </button>
                       </div>
                     </div>
                     )}
