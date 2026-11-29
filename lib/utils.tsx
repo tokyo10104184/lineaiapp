@@ -93,7 +93,7 @@ export function renderFormattedText(text: string | undefined, allowCustomColor: 
                         </a>
                     ),
                     strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
-                    em: ({ children }) => <em className="italic text-xs font-medium text-slate-500 dark:text-slate-400">{children}</em>,
+                    em: ({ children }) => <em className="not-italic text-sm font-normal text-slate-500 dark:text-slate-400">{children}</em>,
                     ul: ({ children }) => <ul className="list-disc list-inside mb-2 space-y-1">{children}</ul>,
                     ol: ({ children }) => <ol className="list-decimal list-inside mb-2 space-y-1">{children}</ol>,
                     li: ({ children }) => <li className="text-sm">{children}</li>,
