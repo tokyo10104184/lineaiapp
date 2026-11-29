@@ -16,6 +16,7 @@ interface AIMessageEditModalProps {
   apiKey?: string;
   cloudflareAccountId?: string;
   baseUrl?: string;
+  thinkingBudget?: number;
 }
 
 type EditState = 'idle' | 'loading' | 'proposal' | 'error';
@@ -41,6 +42,7 @@ const AIMessageEditModal: React.FC<AIMessageEditModalProps> = ({
   apiKey,
   cloudflareAccountId,
   baseUrl,
+  thinkingBudget,
 }) => {
   const [instruction, setInstruction] = useState('');
   const [proposedText, setProposedText] = useState('');
@@ -82,6 +84,7 @@ ${instruction}
         apiKey,
         cloudflareAccountId,
         baseUrl,
+        thinkingBudget,
         stream: false,
       };
 

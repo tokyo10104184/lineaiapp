@@ -143,6 +143,7 @@ export default function Home() {
     () => (provider === 'custom' ? selectedCustomEndpoint?.baseUrl || undefined : undefined),
     [provider, selectedCustomEndpoint]
   );
+
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [temperature, setTemperature] = useState(0.7)
   const [characters, setCharacters] = useState<Character[]>([])
@@ -155,6 +156,13 @@ export default function Home() {
   const [isSending, setIsSending] = useState(false)
   const [useCensorship, setUseCensorship] = useState(false)
   const [streamResponse, setStreamResponse] = useState(true)
+  const [thinkingBudgetEnabled, setThinkingBudgetEnabled] = useState(false)
+  const [thinkingBudget, setThinkingBudget] = useState(2048)
+
+  const thinkingBudgetParam = useMemo(
+    () => (thinkingBudgetEnabled ? Math.max(0, Math.floor(thinkingBudget)) : undefined),
+    [thinkingBudgetEnabled, thinkingBudget]
+  );
   const [newCharacter, setNewCharacter] = useState<Partial<Character>>({
     name: '', description: '', systemPrompt: '',
     icon: PLACEHOLDER_ICON, isPublic: false,
@@ -279,6 +287,8 @@ export default function Home() {
         setIsDarkMode(data.isDarkMode || false);
         setUseCensorship(data.useCensorship || false);
         if (data.streamResponse !== undefined) setStreamResponse(data.streamResponse);
+        if (data.thinkingBudgetEnabled !== undefined) setThinkingBudgetEnabled(data.thinkingBudgetEnabled);
+        if (data.thinkingBudget !== undefined) setThinkingBudget(data.thinkingBudget);
         setLineThemeActive(data.lineThemeActive || false);
         setIsAutoReplying(data.isAutoReplying || false);
         setChatFontSize(data.chatFontSize || 'text-sm');
@@ -382,6 +392,7 @@ export default function Home() {
         const data = {
           conversations, characters, currentConversationId, currentCharacterId,
           isDarkMode, useCensorship, streamResponse,
+          thinkingBudgetEnabled, thinkingBudget,
           lineThemeActive, isAutoReplying, // showEmotionIcons removed
           chatFontSize, // Save chat font size
           allowAICustomTextColor, // Save new setting
@@ -404,7 +415,7 @@ export default function Home() {
         };
         localStorage.setItem('chatAppData', JSON.stringify(data));
     }
-  }, [conversations, characters, currentConversationId, currentCharacterId, isDarkMode, useCensorship, streamResponse, lineThemeActive, isAutoReplying, chatFontSize, allowAICustomTextColor, provider, geminiApiKey, groqApiKey, numesApiKey, cloudflareApiKey, cloudflareAccountId, customEndpoints, selectedCustomEndpointId, openRouterModel, geminiModel, groqModel, numesModel, cloudflareModel, model, temperature, customPersonaPrompts]);
+  }, [conversations, characters, currentConversationId, currentCharacterId, isDarkMode, useCensorship, streamResponse, thinkingBudgetEnabled, thinkingBudget, lineThemeActive, isAutoReplying, chatFontSize, allowAICustomTextColor, provider, geminiApiKey, groqApiKey, numesApiKey, cloudflareApiKey, cloudflareAccountId, customEndpoints, selectedCustomEndpointId, openRouterModel, geminiModel, groqModel, numesModel, cloudflareModel, model, temperature, customPersonaPrompts]);
 
   useEffect(() => {
     const sidebarElement = sidebarRef.current;
@@ -710,6 +721,7 @@ export default function Home() {
             messages: messagesPayload,
             temperature: 0.8,
             useCensorship: false,
+            thinkingBudget: thinkingBudgetParam,
             provider,
             apiKey: activeApiKey,
             cloudflareAccountId: provider === 'cloudflare' ? cloudflareAccountId : undefined,
@@ -747,7 +759,7 @@ export default function Home() {
     } finally {
         setIsGenerating(false);
     }
-  }, [model, provider, activeApiKey, cloudflareAccountId, activeBaseUrl, customPersonaPrompts, remixBaseCharacter?.public_id]);
+  }, [model, provider, activeApiKey, cloudflareAccountId, activeBaseUrl, thinkingBudgetParam, customPersonaPrompts, remixBaseCharacter?.public_id]);
 
 
   const sendMessage = useCallback(async (messageContent?: string, editedMessageId?: string) => {
@@ -852,7 +864,7 @@ export default function Home() {
                   { role: 'system', content: character.systemPrompt },
                   ...historyForApi
                 ];
-                const apiRequestBody: ChutesApiRequestBody = { model, messages: messagesPayload, temperature, useCensorship, provider, apiKey: activeApiKey, cloudflareAccountId: provider === 'cloudflare' ? cloudflareAccountId : undefined, baseUrl: activeBaseUrl };
+                const apiRequestBody: ChutesApiRequestBody = { model, messages: messagesPayload, temperature, useCensorship, thinkingBudget: thinkingBudgetParam, provider, apiKey: activeApiKey, cloudflareAccountId: provider === 'cloudflare' ? cloudflareAccountId : undefined, baseUrl: activeBaseUrl };
 
                 if (localImageDataUrl && currentModelSupportsImage) {
                     apiRequestBody.imageDataUrl = localImageDataUrl;
@@ -932,7 +944,7 @@ export default function Home() {
             messagesPayload.push({ role: 'system', content: FORMATTING_INSTRUCTIONS_PROMPT });
             messagesPayload.push({ role: 'system', content: systemPrompt });
             messagesPayload.push(...historyForApi);
-            const apiRequestBody: ChutesApiRequestBody = { model, messages: messagesPayload, temperature, useCensorship, provider, apiKey: activeApiKey, cloudflareAccountId: provider === 'cloudflare' ? cloudflareAccountId : undefined, baseUrl: activeBaseUrl, stream: streamResponse };
+            const apiRequestBody: ChutesApiRequestBody = { model, messages: messagesPayload, temperature, useCensorship, thinkingBudget: thinkingBudgetParam, provider, apiKey: activeApiKey, cloudflareAccountId: provider === 'cloudflare' ? cloudflareAccountId : undefined, baseUrl: activeBaseUrl, stream: streamResponse };
             if (isImageMessage && localImageDataUrl && currentModelSupportsImage && !editedMessageId) {
                 apiRequestBody.imageDataUrl = localImageDataUrl;
             }
@@ -1056,7 +1068,7 @@ export default function Home() {
         }
         setIsSending(false);
     }
-  }, [input, imageToSend, currentConversationId, currentCharacterForNormalChat, currentModelSupportsImage, isSending, model, temperature, useCensorship, streamResponse, conversations, currentConversation, characters, provider, activeApiKey, cloudflareAccountId, activeBaseUrl]);
+  }, [input, imageToSend, currentConversationId, currentCharacterForNormalChat, currentModelSupportsImage, isSending, model, temperature, useCensorship, thinkingBudgetParam, streamResponse, conversations, currentConversation, characters, provider, activeApiKey, cloudflareAccountId, activeBaseUrl]);
 
 
   const sendQuickMessage = useCallback((text: string) => {
@@ -1210,7 +1222,7 @@ export default function Home() {
           promptTextForSpeaker
         );
         const apiRequestBody: ChutesApiRequestBody = {
-          model: speakerModel, messages: apiPayloadMessages, temperature, useCensorship, provider, apiKey: activeApiKey, cloudflareAccountId: provider === 'cloudflare' ? cloudflareAccountId : undefined, baseUrl: activeBaseUrl
+          model: speakerModel, messages: apiPayloadMessages, temperature, useCensorship, thinkingBudget: thinkingBudgetParam, provider, apiKey: activeApiKey, cloudflareAccountId: provider === 'cloudflare' ? cloudflareAccountId : undefined, baseUrl: activeBaseUrl
         };
 
         fetch('/api/chutes', {
@@ -1259,7 +1271,7 @@ export default function Home() {
 
         return currentGlobalConversations;
     });
-  }, [characters, isSending, generateApiMessagesForCharToChar, model, temperature, useCensorship, provider, activeApiKey, cloudflareAccountId, activeBaseUrl]);
+  }, [characters, isSending, generateApiMessagesForCharToChar, model, temperature, useCensorship, thinkingBudgetParam, provider, activeApiKey, cloudflareAccountId, activeBaseUrl]);
 
   const toggleAutoReply = useCallback(() => {
     if (isAutoReplying) {
@@ -1603,7 +1615,7 @@ export default function Home() {
       messagesPayload.push({ role: 'system', content: currentCharacterForNormalChat.systemPrompt });
       messagesPayload.push(...historyForApi, continuationPrompt);
 
-      const apiRequestBody: ChutesApiRequestBody = { model, messages: messagesPayload, temperature, useCensorship, provider, apiKey: activeApiKey, cloudflareAccountId: provider === 'cloudflare' ? cloudflareAccountId : undefined, baseUrl: activeBaseUrl, stream: streamResponse };
+      const apiRequestBody: ChutesApiRequestBody = { model, messages: messagesPayload, temperature, useCensorship, thinkingBudget: thinkingBudgetParam, provider, apiKey: activeApiKey, cloudflareAccountId: provider === 'cloudflare' ? cloudflareAccountId : undefined, baseUrl: activeBaseUrl, stream: streamResponse };
       if (streamResponse) {
           const response = await fetch('/api/chutes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(apiRequestBody), signal: abortController.signal });
           if (!response.ok) { const errorData = await response.text(); throw new Error(`HTTP error! status: ${response.status}, message: ${errorData}`); }
@@ -1679,7 +1691,7 @@ export default function Home() {
         }
         setIsSending(false);
     }
-  }, [currentConversation, currentCharacterForNormalChat, isSending, model, temperature, useCensorship, streamResponse, conversations, currentConversationId, provider, activeApiKey, cloudflareAccountId, activeBaseUrl]);
+  }, [currentConversation, currentCharacterForNormalChat, isSending, model, temperature, useCensorship, thinkingBudgetParam, streamResponse, conversations, currentConversationId, provider, activeApiKey, cloudflareAccountId, activeBaseUrl]);
 
   const handleRetry = useCallback(async (aiMessageId: string) => {
     if (!currentConversation || isSending) return;
@@ -1765,6 +1777,7 @@ export default function Home() {
         apiKey={activeApiKey}
         cloudflareAccountId={cloudflareAccountId}
         baseUrl={activeBaseUrl}
+        thinkingBudget={thinkingBudgetParam}
         personaPrompts={customPersonaPrompts}
         onSavePersonaPrompts={setCustomPersonaPrompts}
       />}
@@ -1785,6 +1798,7 @@ export default function Home() {
           apiKey={activeApiKey}
           cloudflareAccountId={cloudflareAccountId}
           baseUrl={activeBaseUrl}
+          thinkingBudget={thinkingBudgetParam}
         />
       )}
 
@@ -1886,6 +1900,10 @@ export default function Home() {
         setUseCensorship={setUseCensorship}
         streamResponse={streamResponse}
         setStreamResponse={setStreamResponse}
+        thinkingBudgetEnabled={thinkingBudgetEnabled}
+        setThinkingBudgetEnabled={setThinkingBudgetEnabled}
+        thinkingBudget={thinkingBudget}
+        setThinkingBudget={setThinkingBudget}
         lineThemeActive={lineThemeActive}
         setLineThemeActive={setLineThemeActive}
         allowAICustomTextColor={allowAICustomTextColor}
