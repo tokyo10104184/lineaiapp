@@ -204,6 +204,7 @@ export default function Home() {
   const [isFooterOpen, setIsFooterOpen] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  const generationAbortControllerRef = useRef<AbortController | null>(null)
   const chatMessagesContainerRef = useRef<HTMLDivElement>(null)
   const sidebarRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef<number | null>(null);
@@ -212,6 +213,15 @@ export default function Home() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const characterIconInputRef = useRef<HTMLInputElement>(null);
   const prevConvIdRef = useRef<string | null>(null);
+
+  // Aborts the in-flight AI request when the user presses the stop button.
+  const stopGeneration = useCallback(() => {
+    const controller = generationAbortControllerRef.current;
+    if (!controller) return;
+    generationAbortControllerRef.current = null;
+    controller.abort();
+    setIsSending(false);
+  }, []);
 
   const generateSystemPrompt = useCallback((name: string, description: string) => {
     let basePrompt = `
@@ -751,6 +761,8 @@ export default function Home() {
 
     setIsSending(true);
     let userMessageIdForReadUpdate = '';
+    const abortController = new AbortController();
+    generationAbortControllerRef.current = abortController;
 
     try {
         if (editedMessageId) {
@@ -848,7 +860,8 @@ export default function Home() {
                 try {
                     const response = await fetch('/api/chutes', {
                         method: 'POST', headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(apiRequestBody)
+                        body: JSON.stringify(apiRequestBody),
+                        signal: abortController.signal
                     });
 
                     if (!response.ok) {
@@ -870,7 +883,8 @@ export default function Home() {
                     ));
                     tempMessagesForHistory.push(aiMessage);
 
-                } catch (error) {
+                } catch (error: any) {
+                    if (error?.name === 'AbortError') break;
                     console.error(`API Error for ${character.name} in group chat:`, error);
                     const errorMessage: Message = {
                         id: `${Date.now()}-error-${aiCharacterId}`, sender: aiCharacterId,
@@ -925,7 +939,8 @@ export default function Home() {
             if (streamResponse) {
                 const response = await fetch('/api/chutes', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(apiRequestBody)
+                    body: JSON.stringify(apiRequestBody),
+                    signal: abortController.signal
                 });
 
                 if (!response.ok) { const errorData = await response.text(); throw new Error(`HTTP error! status: ${response.status}, message: ${errorData}`); }
@@ -991,7 +1006,8 @@ export default function Home() {
             } else {
                 const response = await fetch('/api/chutes', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(apiRequestBody)
+                    body: JSON.stringify(apiRequestBody),
+                    signal: abortController.signal
                 });
 
                 if (!response.ok) { const errorData = await response.text(); throw new Error(`HTTP error! status: ${response.status}, message: ${errorData}`); }
@@ -1012,7 +1028,8 @@ export default function Home() {
                 ));
             }
         }
-    } catch (error) {
+    } catch (error: any) {
+        if (error?.name === 'AbortError') return;
         console.error('Overall sendMessage Error:', error);
         const errorSenderId = currentConversation?.isGroupChat ? 'system' : (currentCharacterForNormalChat?.id || 'system');
         const errorMessageText = currentConversation?.isGroupChat
@@ -1033,6 +1050,9 @@ export default function Home() {
             return prev;
         });
     } finally {
+        if (generationAbortControllerRef.current === abortController) {
+            generationAbortControllerRef.current = null;
+        }
         setIsSending(false);
     }
   }, [input, imageToSend, currentConversationId, currentCharacterForNormalChat, currentModelSupportsImage, isSending, model, temperature, useCensorship, streamResponse, conversations, currentConversation, characters, provider, activeApiKey, cloudflareAccountId, activeBaseUrl]);
@@ -1148,6 +1168,7 @@ export default function Home() {
     debateTheme?: string,
     participantModels?: [string, string]
   ) => {
+    const abortController = new AbortController();
     setConversations(currentGlobalConversations => {
         const conversationToUpdate = currentGlobalConversations.find(c => c.id === conversationId);
         const speakerCharacter = characters.find(c => c.id === speakerCharId);
@@ -1159,6 +1180,7 @@ export default function Home() {
         }
 
         setIsSending(true);
+        generationAbortControllerRef.current = abortController;
 
         const speakerModel = participantIds[0] === speakerCharId
             ? (participantModels?.[0] || model)
@@ -1192,7 +1214,8 @@ export default function Home() {
 
         fetch('/api/chutes', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(apiRequestBody)
+          body: JSON.stringify(apiRequestBody),
+          signal: abortController.signal
         })
         .then(response => {
           if (!response.ok) {
@@ -1215,6 +1238,7 @@ export default function Home() {
           ));
         })
         .catch(error => {
+          if (error?.name === 'AbortError') return;
           console.error(`CharToChar API Error (Speaker: ${speakerCharacter.name}, Mode: ${mode}):`, error);
           const errorMessage: Message = {
             id: `${Date.now()}-error-${speakerCharId}`, sender: speakerCharId,
@@ -1226,12 +1250,24 @@ export default function Home() {
           setIsAutoReplying(false);
         })
         .finally(() => {
+          if (generationAbortControllerRef.current === abortController) {
+            generationAbortControllerRef.current = null;
+          }
           setIsSending(false);
         });
 
         return currentGlobalConversations;
     });
   }, [characters, isSending, generateApiMessagesForCharToChar, model, temperature, useCensorship, provider, activeApiKey, cloudflareAccountId, activeBaseUrl]);
+
+  const toggleAutoReply = useCallback(() => {
+    if (isAutoReplying) {
+      setIsAutoReplying(false);
+      stopGeneration();
+    } else {
+      setIsAutoReplying(true);
+    }
+  }, [isAutoReplying, stopGeneration]);
 
 
   useEffect(() => {
@@ -1550,6 +1586,8 @@ export default function Home() {
     if (!lastMessage || lastMessage.sender === 'user') return;
 
     setIsSending(true);
+    const abortController = new AbortController();
+    generationAbortControllerRef.current = abortController;
     try {
       const messagesForApiContext = currentConversation.messages;
       const historyForApi = messagesForApiContext.slice(-API_MESSAGE_HISTORY_COUNT).map(msg => {
@@ -1566,7 +1604,7 @@ export default function Home() {
 
       const apiRequestBody: ChutesApiRequestBody = { model, messages: messagesPayload, temperature, useCensorship, provider, apiKey: activeApiKey, cloudflareAccountId: provider === 'cloudflare' ? cloudflareAccountId : undefined, baseUrl: activeBaseUrl, stream: streamResponse };
       if (streamResponse) {
-          const response = await fetch('/api/chutes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(apiRequestBody) });
+          const response = await fetch('/api/chutes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(apiRequestBody), signal: abortController.signal });
           if (!response.ok) { const errorData = await response.text(); throw new Error(`HTTP error! status: ${response.status}, message: ${errorData}`); }
           if (!response.body) { throw new Error('No response body'); }
 
@@ -1621,7 +1659,7 @@ export default function Home() {
               };
           }));
       } else {
-          const response = await fetch('/api/chutes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(apiRequestBody) });
+          const response = await fetch('/api/chutes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(apiRequestBody), signal: abortController.signal });
           if (!response.ok) { const errorData = await response.text(); throw new Error(`HTTP error! status: ${response.status}, message: ${errorData}`); }
           const data = await response.json();
           let rawReply = data.reply || 'エラーが発生しました。応答がありません。';
@@ -1629,11 +1667,17 @@ export default function Home() {
           const aiMessage: Message = { id: `${Date.now()}-ai-continue`, sender: currentCharacterForNormalChat.id, text: cleaned.text, reasoning: cleaned.reasoning, timestamp: new Date(), isRead: false };
           setConversations(prev => prev.map(conv => conv.id === currentConversationId ? { ...conv, messages: [...conv.messages, aiMessage] } : conv));
       }
-    } catch (error) {
+    } catch (error: any) {
+        if (error?.name === 'AbortError') return;
         console.error('handleContinueConversation Error:', error);
         const errorMessage: Message = { id: `${Date.now()}-error-continue`, sender: currentCharacterForNormalChat.id, text: '連続応答の生成中にエラーが発生しました。', timestamp: new Date() };
         setConversations(prev => prev.map(conv => conv.id === currentConversationId ? { ...conv, messages: [...conv.messages, errorMessage] } : conv));
-    } finally { setIsSending(false); }
+    } finally {
+        if (generationAbortControllerRef.current === abortController) {
+            generationAbortControllerRef.current = null;
+        }
+        setIsSending(false);
+    }
   }, [currentConversation, currentCharacterForNormalChat, isSending, model, temperature, useCensorship, streamResponse, conversations, currentConversationId, provider, activeApiKey, cloudflareAccountId, activeBaseUrl]);
 
   const handleRetry = useCallback(async (aiMessageId: string) => {
@@ -2125,7 +2169,15 @@ export default function Home() {
                         <input ref={fileInputRef} id="image-upload-hidden" type="file" accept="image/*" className="hidden" onChange={handleImageFileSelect} disabled={!currentModelSupportsImage}/>
                         <input type="text" value={input} onChange={(e) => setInput(e.target.value)} onKeyPress={(e) => e.key === 'Enter' && !isSending && sendMessage()} placeholder={currentConversation?.isGroupChat ? 'グループメッセージを送信...' : `${currentCharacterForNormalChat?.name || ''}にメッセージを送信...`} className={`flex-1 px-3 py-2.5 rounded-lg bg-transparent focus:outline-none text-sm sm:text-base ${inputFieldActualTextColor} placeholder-${isDarkMode || (lineThemeActive && isLineDark)?'text-slate-500':'text-slate-400'}`} disabled={isSending} />
                         {/* Continue conversation button removed from here */}
-                        <button onClick={() => sendMessage()} disabled={isSending || (!input.trim() && !imageToSend) || (imageToSend && !currentModelSupportsImage) } className={`p-3 rounded-lg text-white transition-all duration-150 ease-in-out ${isSending || (!input.trim() && !imageToSend) || (imageToSend && !currentModelSupportsImage) ? (isDarkMode || (lineThemeActive && isLineDark)?'bg-slate-500 cursor-not-allowed':'bg-slate-400 cursor-not-allowed') : (lineThemeActive && !isLineDark ? 'bg-green-500 hover:bg-green-600 active:bg-green-700' : 'bg-indigo-500 hover:bg-indigo-600 active:bg-indigo-700')} shadow-sm`} title="送信"> {isSending ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : <FaPaperPlane size={18}/>} </button>
+                        {isSending ? (
+                          <button onClick={stopGeneration} className="p-3 rounded-lg text-white bg-red-500 hover:bg-red-600 active:bg-red-700 shadow-sm transition-all duration-150 ease-in-out" title="生成を停止">
+                            <FaStop size={16} />
+                          </button>
+                        ) : (
+                          <button onClick={() => sendMessage()} disabled={(!input.trim() && !imageToSend) || (imageToSend && !currentModelSupportsImage) } className={`p-3 rounded-lg text-white transition-all duration-150 ease-in-out ${(!input.trim() && !imageToSend) || (imageToSend && !currentModelSupportsImage) ? (isDarkMode || (lineThemeActive && isLineDark)?'bg-slate-500 cursor-not-allowed':'bg-slate-400 cursor-not-allowed') : (lineThemeActive && !isLineDark ? 'bg-green-500 hover:bg-green-600 active:bg-green-700' : 'bg-indigo-500 hover:bg-indigo-600 active:bg-indigo-700')} shadow-sm`} title="送信">
+                            <FaPaperPlane size={18}/>
+                          </button>
+                        )}
                       </div>
                     </div>
                     )}
