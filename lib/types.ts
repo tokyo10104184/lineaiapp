@@ -59,6 +59,11 @@ export interface CustomEndpoint {
   model: string;
 }
 
+export interface AvailableModel {
+  id: string;
+  name?: string;
+}
+
 export interface ChutesApiRequestBody {
   model: string;
   messages: Array<{ role: string; content: string }>;

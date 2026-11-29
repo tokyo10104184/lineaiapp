@@ -1769,6 +1769,8 @@ export default function Home() {
         setCustomEndpoints={setCustomEndpoints}
         selectedCustomEndpointId={selectedCustomEndpointId}
         setSelectedCustomEndpointId={setSelectedCustomEndpointId}
+        providerApiKey={activeApiKey}
+        providerBaseUrl={activeBaseUrl}
         geminiApiKey={geminiApiKey}
         setGeminiApiKey={setGeminiApiKey}
         groqApiKey={groqApiKey}

@@ -1,4 +1,4 @@
-import { ChutesApiRequestBody } from './types'; // Assuming this type exists and is relevant
+import { ChutesApiRequestBody, AIProvider, AvailableModel } from './types'; // Assuming this type exists and is relevant
 
 export function normalizeMessages(messages: Array<{ role: string; content: any; [key: string]: any }>) {
   if (!messages || messages.length === 0) return messages;
@@ -27,6 +27,14 @@ export function normalizeMessages(messages: Array<{ role: string; content: any; 
 
   normalized.push(...nonSystemMessages);
   return normalized;
+}
+
+// Builds an OpenAI-compatible URL from a user-supplied base URL. Accepts either
+// a base (e.g. https://api.example.com/v1) or a full chat completions URL.
+function buildOpenAICompatibleUrl(baseUrl: string, path: string): string {
+  const normalizedBaseUrl = baseUrl.trim().replace(/\/+$/, '');
+  const withoutChatCompletions = normalizedBaseUrl.replace(/\/chat\/completions$/i, '');
+  return `${withoutChatCompletions}${path}`;
 }
 
 // Helper to get raw Response object (for streaming or non-streaming)
@@ -167,10 +175,7 @@ export async function getAiResponseRaw(payload: ChutesApiRequestBody, stream: bo
 
     // Accept either a base URL (e.g. https://api.example.com/v1) or a full
     // chat completions URL. Everything else is treated as OpenAI-compatible.
-    const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
-    const endpointUrl = /\/chat\/completions$/i.test(normalizedBaseUrl)
-      ? normalizedBaseUrl
-      : `${normalizedBaseUrl}/chat/completions`;
+    const endpointUrl = buildOpenAICompatibleUrl(baseUrl, '/chat/completions');
 
     const response = await fetch(endpointUrl, {
       method: "POST",
@@ -287,4 +292,137 @@ export async function getAiResponse(payload: ChutesApiRequestBody): Promise<stri
   }
 
   return reply;
+}
+
+interface ModelListRequest {
+  provider?: AIProvider;
+  apiKey?: string;
+  baseUrl?: string;
+  cloudflareAccountId?: string;
+}
+
+// Models that are not usable for chat completions are hidden from the picker.
+const NON_CHAT_MODEL_PATTERN = /embed|whisper|(^|[\/_-])tts([\/_-]|$)|rerank|moderation/i;
+
+function normalizeModelList(data: any, provider: AIProvider): AvailableModel[] {
+  const raw = Array.isArray(data)
+    ? data
+    : data?.data ?? data?.models ?? data?.result ?? [];
+
+  if (!Array.isArray(raw)) return [];
+
+  const seen = new Set<string>();
+  const models: AvailableModel[] = [];
+
+  for (const item of raw) {
+    if (!item) continue;
+
+    let id: string;
+    let name: string | undefined;
+
+    if (typeof item === 'string') {
+      id = item;
+    } else if (provider === 'cloudflare') {
+      id = item.name || item.id || item.model || '';
+      name = item.name;
+    } else {
+      id = item.id || item.name || item.model || '';
+      name = item.name || item.display_name;
+    }
+
+    if (!id || typeof id !== 'string') continue;
+
+    // Gemini's OpenAI-compatible list returns IDs prefixed with "models/".
+    if (provider === 'gemini') id = id.replace(/^models\//, '');
+    if (!id || seen.has(id) || NON_CHAT_MODEL_PATTERN.test(id)) continue;
+
+    seen.add(id);
+    models.push({
+      id,
+      name: name && name !== id ? String(name) : undefined,
+    });
+  }
+
+  return models.sort((a, b) => a.id.localeCompare(b.id));
+}
+
+// Fetches the list of models available for the given provider / endpoint.
+export async function getAvailableModels(payload: ModelListRequest): Promise<AvailableModel[]> {
+  const provider: AIProvider = payload.provider || 'openrouter';
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  let urls: string[] = [];
+
+  if (provider === 'gemini') {
+    const apiKey = payload.apiKey || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+    if (!apiKey) {
+      throw new Error("Gemini APIキーが設定されていません。設定画面からGemini APIキーを入力してください。");
+    }
+    headers.Authorization = `Bearer ${apiKey}`;
+    urls = ['https://generativelanguage.googleapis.com/v1beta/openai/models'];
+  } else if (provider === 'groq') {
+    const apiKey = payload.apiKey || process.env.GROQ_API_KEY;
+    if (!apiKey) {
+      throw new Error("Groq APIキーが設定されていません。設定画面からGroq APIキーを入力してください。");
+    }
+    headers.Authorization = `Bearer ${apiKey}`;
+    urls = ['https://api.groq.com/openai/v1/models'];
+  } else if (provider === 'numes') {
+    const apiKey = payload.apiKey || process.env.NUMES_API_KEY;
+    if (!apiKey) {
+      throw new Error("Numes APIキーが設定されていません。設定画面からNumes APIキーを入力してください。");
+    }
+    headers.Authorization = `Bearer ${apiKey}`;
+    urls = ['https://api.numes.ai/api/v1/models', 'https://api.numes.ai/v1/models'];
+  } else if (provider === 'cloudflare') {
+    const apiKey = payload.apiKey || process.env.CLOUDFLARE_API_TOKEN;
+    const accountId = payload.cloudflareAccountId || process.env.CLOUDFLARE_ACCOUNT_ID;
+    if (!apiKey) {
+      throw new Error("Cloudflare APIトークンが設定されていません。設定画面からCloudflare APIトークンを入力してください。");
+    }
+    if (!accountId) {
+      throw new Error("Cloudflare Account IDが設定されていません。設定画面からCloudflare Account IDを入力してください。");
+    }
+    headers.Authorization = `Bearer ${apiKey}`;
+    const base = `https://api.cloudflare.com/client/v4/accounts/${accountId}`;
+    urls = [
+      `${base}/ai/v1/models`,
+      `${base}/ai/models/search?per_page=1000&hide_experimental=true`,
+    ];
+  } else if (provider === 'custom') {
+    if (!payload.apiKey) {
+      throw new Error("カスタムエンドポイントのAPIキーが設定されていません。設定画面からAPIキーを入力してください。");
+    }
+    if (!payload.baseUrl) {
+      throw new Error("カスタムエンドポイントのURLが設定されていません。設定画面からエンドポイントURLを入力してください。");
+    }
+    headers.Authorization = `Bearer ${payload.apiKey}`;
+    urls = [buildOpenAICompatibleUrl(payload.baseUrl, '/models')];
+  } else {
+    const apiKey = payload.apiKey || process.env.OPENROUTER_API_KEY;
+    if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+    urls = ['https://openrouter.ai/api/v1/models'];
+  }
+
+  let lastError: Error | null = null;
+
+  for (const url of urls) {
+    try {
+      const response = await fetch(url, { headers });
+      if (!response.ok) {
+        const errorText = await response.text().catch(() => '');
+        lastError = new Error(`${response.status}${errorText ? `: ${errorText.slice(0, 300)}` : ''}`);
+        continue;
+      }
+
+      const data = await response.json();
+      const models = normalizeModelList(data, provider);
+      if (models.length > 0) return models;
+
+      lastError = new Error('利用可能なモデルが見つかりませんでした。');
+    } catch (error: any) {
+      lastError = error instanceof Error ? error : new Error(String(error));
+    }
+  }
+
+  throw new Error(`モデル一覧の取得に失敗しました。${lastError ? ` (${lastError.message})` : ''}`);
 }

@@ -1,6 +1,6 @@
-import React from 'react';
-import { FaTimes, FaPlus, FaTrash } from 'react-icons/fa';
-import { AIProvider, CustomEndpoint } from '../lib/types';
+import React, { useState } from 'react';
+import { FaTimes, FaPlus, FaTrash, FaSyncAlt } from 'react-icons/fa';
+import { AIProvider, CustomEndpoint, AvailableModel } from '../lib/types';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -12,6 +12,8 @@ interface SettingsModalProps {
   setCustomEndpoints?: React.Dispatch<React.SetStateAction<CustomEndpoint[]>>;
   selectedCustomEndpointId?: string;
   setSelectedCustomEndpointId?: (id: string) => void;
+  providerApiKey?: string;
+  providerBaseUrl?: string;
   geminiApiKey?: string;
   setGeminiApiKey?: (key: string) => void;
   groqApiKey?: string;
@@ -77,6 +79,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   setCustomEndpoints,
   selectedCustomEndpointId = '',
   setSelectedCustomEndpointId,
+  providerApiKey,
+  providerBaseUrl,
   geminiApiKey = '',
   setGeminiApiKey,
   groqApiKey = '',
@@ -102,6 +106,11 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   chatFontSize,
   setChatFontSize,
 }) => {
+
+  const [availableModels, setAvailableModels] = useState<AvailableModel[]>([]);
+  const [modelsSourceKey, setModelsSourceKey] = useState('');
+  const [isLoadingModels, setIsLoadingModels] = useState(false);
+  const [modelsError, setModelsError] = useState('');
 
   if (!isOpen) return null;
 
@@ -142,6 +151,49 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
       setSelectedCustomEndpointId(next[0]?.id || '');
     }
   };
+
+  const modelSourceKey = `${provider}|${providerBaseUrl || ''}|${
+    provider === 'cloudflare' ? cloudflareAccountId : ''
+  }`;
+
+  const handleFetchModels = async () => {
+    setIsLoadingModels(true);
+    setModelsError('');
+    try {
+      const response = await fetch('/api/models', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider,
+          apiKey: providerApiKey,
+          baseUrl: providerBaseUrl,
+          cloudflareAccountId,
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || `モデル一覧の取得に失敗しました (${response.status})`);
+      }
+
+      const models: AvailableModel[] = Array.isArray(data.models) ? data.models : [];
+      if (models.length === 0) {
+        throw new Error('利用可能なモデルが見つかりませんでした。');
+      }
+
+      setAvailableModels(models);
+      setModelsSourceKey(modelSourceKey);
+    } catch (error: any) {
+      setAvailableModels([]);
+      setModelsSourceKey('');
+      setModelsError(error?.message || 'モデル一覧の取得に失敗しました。');
+    } finally {
+      setIsLoadingModels(false);
+    }
+  };
+
+  const fetchedModelsForCurrentSource =
+    modelsSourceKey === modelSourceKey && availableModels.length > 0 ? availableModels : [];
 
 
   return (
@@ -416,7 +468,18 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             )}
             <div>
-              <label className={`block text-sm font-medium mb-1.5`}>AIモデル</label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className={`block text-sm font-medium`}>AIモデル</label>
+                <button
+                  type="button"
+                  onClick={handleFetchModels}
+                  disabled={isLoadingModels}
+                  className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  <FaSyncAlt size={10} className={isLoadingModels ? 'animate-spin' : ''} />
+                  {isLoadingModels ? '取得中...' : '一覧を取得'}
+                </button>
+              </div>
               <input
                 type="text"
                 className={`w-full px-3 py-2.5 border rounded-lg text-sm shadow-sm ${inputBgColor} ${textColor} ${borderColor} focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors`}
@@ -436,6 +499,25 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                     : "例: xiaomi/mimo-v2-flash:free"
                 }
               />
+              {fetchedModelsForCurrentSource.length > 0 && (
+                <select
+                  className={`w-full mt-2 px-3 py-2.5 border rounded-lg text-sm shadow-sm ${inputBgColor} ${textColor} ${borderColor} focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors`}
+                  value={fetchedModelsForCurrentSource.some((m) => m.id === model) ? model : ''}
+                  onChange={(e) => {
+                    if (e.target.value) setModel(e.target.value);
+                  }}
+                >
+                  <option value="">モデルを選択 ({fetchedModelsForCurrentSource.length}件)</option>
+                  {fetchedModelsForCurrentSource.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name ? `${m.name} — ${m.id}` : m.id}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {modelsError && (
+                <div className="text-xs mt-1.5 text-red-500 break-words">{modelsError}</div>
+              )}
               <div className={`text-xs mt-1.5 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
                 {provider === 'gemini'
                   ? 'Geminiのモデル名を入力してください (例: gemini-2.5-flash, gemini-1.5-flash)'
@@ -448,6 +530,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                   : provider === 'custom'
                   ? '選択中のカスタムエンドポイントで使うモデルIDを入力してください。'
                   : 'OpenRouterなどのモデルIDを直接入力してください。'}
+                {' '}「一覧を取得」でエンドポイントからモデル一覧を読み込み、選択できます。
               </div>
             </div>
             <div>
