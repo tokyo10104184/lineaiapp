@@ -9,6 +9,7 @@ export interface Message {
   originalText?: string;
   editHistory?: string[];
   reasoning?: string;
+  appliedScenario?: string;
 }
 
 // Summary of messages that fell outside the recent-message window.

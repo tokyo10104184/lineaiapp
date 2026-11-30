@@ -848,7 +848,7 @@ export default function Home() {
   }, [model, provider, activeApiKey, cloudflareAccountId, activeBaseUrl, customPersonaPrompts, remixBaseCharacter?.public_id]);
 
 
-  const sendMessage = useCallback(async (messageContent?: string, editedMessageId?: string) => {
+  const sendMessage = useCallback(async (messageContent?: string, editedMessageId?: string, scenarioOverride?: string) => {
     const textToSend = messageContent || input;
     const isImageMessage = !!imageToSend && !editedMessageId;
     const localImageDataUrl = isImageMessage ? imageToSend?.url : undefined;
@@ -858,8 +858,8 @@ export default function Home() {
     }
 
     setIsSending(true);
-    const scenarioForThisTurn = nextScenario.trim();
-    if (scenarioForThisTurn) setNextScenario('');
+    const scenarioForThisTurn = (scenarioOverride ?? nextScenario).trim();
+    if (scenarioForThisTurn && !scenarioOverride) setNextScenario('');
     let userMessageIdForReadUpdate = '';
     const abortController = new AbortController();
     generationAbortControllerRef.current = abortController;
@@ -982,7 +982,8 @@ export default function Home() {
 
                     const aiMessage: Message = {
                         id: `${Date.now()}-${aiCharacterId}`, sender: aiCharacterId,
-                        text: finalReplyText, reasoning: cleaned.reasoning, timestamp: new Date(), isRead: true
+                        text: finalReplyText, reasoning: cleaned.reasoning, timestamp: new Date(), isRead: true,
+                        appliedScenario: scenarioForThisTurn || undefined
                     };
 
                     setConversations(prev => prev.map(conv =>
@@ -1060,7 +1061,8 @@ export default function Home() {
                 const aiMessage: Message = {
                     id: aiMessageId,
                     sender: currentCharacterForNormalChat.id,
-                    text: '', timestamp: new Date(), isRead: false
+                    text: '', timestamp: new Date(), isRead: false,
+                    appliedScenario: scenarioForThisTurn || undefined
                 };
                 setConversations(prev => prev.map(conv =>
                     conv.id === currentConversationId ? { ...conv, messages: [...conv.messages, aiMessage] } : conv
@@ -1131,7 +1133,8 @@ export default function Home() {
                     sender: currentCharacterForNormalChat.id,
                     text: cleaned.text,
                     reasoning: cleaned.reasoning,
-                    timestamp: new Date(), isRead: false
+                    timestamp: new Date(), isRead: false,
+                    appliedScenario: scenarioForThisTurn || undefined
                 };
                 setConversations(prev => prev.map(conv =>
                     conv.id === currentConversationId ? { ...conv, messages: [...conv.messages, aiMessage] } : conv
@@ -1353,7 +1356,8 @@ export default function Home() {
 
           const aiMessage: Message = {
             id: `${Date.now()}-${speakerCharId}`, sender: speakerCharId,
-            text: finalReplyText, reasoning: cleaned.reasoning, timestamp: new Date(), isRead: true
+            text: finalReplyText, reasoning: cleaned.reasoning, timestamp: new Date(), isRead: true,
+            appliedScenario: scenarioForThisTurn || undefined
           };
 
           setConversations(prev => prev.map(conv =>
@@ -1740,8 +1744,8 @@ export default function Home() {
     if (!lastMessage || lastMessage.sender === 'user') return;
 
     setIsSending(true);
-    const scenarioForThisTurn = nextScenario.trim();
-    if (scenarioForThisTurn) setNextScenario('');
+    const scenarioForThisTurn = (nextScenario.trim() || lastMessage.appliedScenario || '').trim();
+    if (nextScenario) setNextScenario('');
     const abortController = new AbortController();
     generationAbortControllerRef.current = abortController;
     try {
@@ -1768,7 +1772,7 @@ export default function Home() {
           if (!response.body) { throw new Error('No response body'); }
 
           const aiMessageId = `${Date.now()}-ai-continue`;
-          const aiMessage: Message = { id: aiMessageId, sender: currentCharacterForNormalChat.id, text: '', timestamp: new Date(), isRead: false };
+          const aiMessage: Message = { id: aiMessageId, sender: currentCharacterForNormalChat.id, text: '', timestamp: new Date(), isRead: false, appliedScenario: scenarioForThisTurn || undefined };
           setConversations(prev => prev.map(conv => conv.id === currentConversationId ? { ...conv, messages: [...conv.messages, aiMessage] } : conv));
 
           const reader = response.body.getReader();
@@ -1823,7 +1827,7 @@ export default function Home() {
           const data = await response.json();
           let rawReply = data.reply || 'エラーが発生しました。応答がありません。';
           const cleaned = cleanAIReplyWithReasoning(rawReply, data.reasoning);
-          const aiMessage: Message = { id: `${Date.now()}-ai-continue`, sender: currentCharacterForNormalChat.id, text: cleaned.text, reasoning: cleaned.reasoning, timestamp: new Date(), isRead: false };
+          const aiMessage: Message = { id: `${Date.now()}-ai-continue`, sender: currentCharacterForNormalChat.id, text: cleaned.text, reasoning: cleaned.reasoning, timestamp: new Date(), isRead: false, appliedScenario: scenarioForThisTurn || undefined };
           setConversations(prev => prev.map(conv => conv.id === currentConversationId ? { ...conv, messages: [...conv.messages, aiMessage] } : conv));
       }
     } catch (error: any) {
@@ -1850,7 +1854,7 @@ export default function Home() {
         if (currentConversation.messages[i].sender === 'user') { lastUserMessage = currentConversation.messages[i]; break; }
     }
     if (!lastUserMessage) { alert("このAIメッセージの元となったユーザーメッセージが見つからないため、再試行できません。"); return; }
-    await sendMessage(lastUserMessage.text, lastUserMessage.id);
+    await sendMessage(lastUserMessage.text, lastUserMessage.id, aiMessage.appliedScenario);
   }, [currentConversation, isSending, sendMessage]);
 
   const handleOpenAIEditMessageModal = useCallback((msg: Message) => {

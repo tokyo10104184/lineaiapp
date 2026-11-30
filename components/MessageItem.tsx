@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { FaUserCircle, FaUndo, FaSave, FaRedo, FaPlay, FaEdit, FaMagic, FaBrain } from 'react-icons/fa';
+import { FaUserCircle, FaUndo, FaSave, FaRedo, FaPlay, FaEdit, FaMagic, FaBrain, FaScroll } from 'react-icons/fa';
 import { Message, Character, Conversation } from '../lib/types';
 
 interface MessageItemProps {
@@ -152,6 +152,12 @@ const MessageItem = React.memo(({
             </div>
           ) : (
             <div className={bubbleClass}>
+              {msg.appliedScenario && (
+                <div className={`mb-1.5 flex items-center gap-1 text-[10px] font-medium ${isDarkMode ? 'text-indigo-300' : 'text-indigo-600'}`} title={msg.appliedScenario}>
+                  <FaScroll size={9} />
+                  シナリオ適用済み
+                </div>
+              )}
               {msg.reasoning && (
                 <details className="mb-2 w-full text-left">
                   <summary className={`flex items-center gap-1.5 cursor-pointer select-none text-xs font-medium ${isDarkMode ? 'text-indigo-300 hover:text-indigo-200' : 'text-indigo-600 hover:text-indigo-800'}`}>
