@@ -4,7 +4,7 @@ import {
     FaUserCircle, FaImage, FaPlus, FaEdit, FaTimes, FaRobot, FaTrash, FaPaperPlane,
     FaBars, FaQuestionCircle, FaPaperclip, FaTimesCircle, FaComments,
     FaPlay, FaStop, FaFistRaised, FaBalanceScale, FaCommentDots, FaSave, FaUndo, FaUsers, FaCog, FaChartBar, FaStore, FaMagic,
-    FaCloudUploadAlt, FaCloudDownloadAlt, FaBrain, FaRedo, FaGlobe, FaProjectDiagram
+    FaCloudUploadAlt, FaCloudDownloadAlt, FaBrain, FaRedo, FaGlobe, FaProjectDiagram, FaScroll
 } from 'react-icons/fa';
 import { supabase } from '../lib/supabase';
 import ConfirmationDialog from '../components/ui/ConfirmationDialog';
@@ -96,6 +96,9 @@ export default function Home() {
   const [conversationMemories, setConversationMemories] = useState<Record<string, ConversationMemory>>({})
   const [currentConversationId, setCurrentConversationId] = useState<string>('')
   const [input, setInput] = useState('')
+  const [nextScenario, setNextScenario] = useState('')
+  const [scenarioDraft, setScenarioDraft] = useState('')
+  const [showScenarioEditor, setShowScenarioEditor] = useState(false)
   const [provider, setProvider] = useState<AIProvider>('openrouter')
   const [geminiApiKey, setGeminiApiKey] = useState('')
   const [groqApiKey, setGroqApiKey] = useState('')
@@ -854,6 +857,8 @@ export default function Home() {
     }
 
     setIsSending(true);
+    const scenarioForThisTurn = nextScenario.trim();
+    if (scenarioForThisTurn) setNextScenario('');
     let userMessageIdForReadUpdate = '';
     const abortController = new AbortController();
     generationAbortControllerRef.current = abortController;
@@ -942,9 +947,13 @@ export default function Home() {
                 });
 
                 const memoryPrompt = getMemoryPrompt(currentConversationId);
+                const scenarioSystemMessage = scenarioForThisTurn
+                  ? [{ role: 'system', content: `次のメッセージで展開するシナリオ（最優先）:\n${scenarioForThisTurn}` }]
+                  : [];
                 const messagesPayload = [
                   { role: 'system', content: FORMATTING_INSTRUCTIONS_PROMPT },
                   ...(memoryPrompt ? [{ role: 'system', content: memoryPrompt }] : []),
+                  ...scenarioSystemMessage,
                   { role: 'system', content: character.systemPrompt },
                   ...historyForApi
                 ];
@@ -1028,6 +1037,7 @@ export default function Home() {
             messagesPayload.push({ role: 'system', content: FORMATTING_INSTRUCTIONS_PROMPT });
             const memoryPrompt = getMemoryPrompt(currentConversationId);
             if (memoryPrompt) messagesPayload.push({ role: 'system', content: memoryPrompt });
+            if (scenarioForThisTurn) messagesPayload.push({ role: 'system', content: `次のメッセージで展開するシナリオ（最優先）:\n${scenarioForThisTurn}` });
             messagesPayload.push({ role: 'system', content: systemPrompt });
             messagesPayload.push(...historyForApi);
             const apiRequestBody: ChutesApiRequestBody = { model, messages: messagesPayload, temperature, useCensorship, provider, apiKey: activeApiKey, cloudflareAccountId: provider === 'cloudflare' ? cloudflareAccountId : undefined, baseUrl: activeBaseUrl, stream: streamResponse };
@@ -1154,7 +1164,7 @@ export default function Home() {
         }
         setIsSending(false);
     }
-  }, [input, imageToSend, currentConversationId, currentCharacterForNormalChat, currentModelSupportsImage, isSending, model, temperature, useCensorship, streamResponse, conversations, currentConversation, characters, provider, activeApiKey, cloudflareAccountId, activeBaseUrl, getMemoryPrompt]);
+  }, [input, imageToSend, currentConversationId, currentCharacterForNormalChat, currentModelSupportsImage, isSending, model, temperature, useCensorship, streamResponse, conversations, currentConversation, characters, provider, activeApiKey, cloudflareAccountId, activeBaseUrl, getMemoryPrompt, nextScenario]);
 
 
   const sendQuickMessage = useCallback((text: string) => {
@@ -1272,6 +1282,8 @@ export default function Home() {
     participantModels?: [string, string]
   ) => {
     const abortController = new AbortController();
+    const scenarioForThisTurn = nextScenario.trim();
+    if (!isSending && scenarioForThisTurn) setNextScenario('');
     setConversations(currentGlobalConversations => {
         const conversationToUpdate = currentGlobalConversations.find(c => c.id === conversationId);
         const speakerCharacter = characters.find(c => c.id === speakerCharId);
@@ -1312,6 +1324,12 @@ export default function Home() {
           promptTextForSpeaker,
           getMemoryPrompt(conversationId)
         );
+        if (scenarioForThisTurn) {
+          apiPayloadMessages.push({
+            role: 'system',
+            content: `次のメッセージで展開するシナリオ（最優先）:\n${scenarioForThisTurn}`,
+          });
+        }
         const apiRequestBody: ChutesApiRequestBody = {
           model: speakerModel, messages: apiPayloadMessages, temperature, useCensorship, provider, apiKey: activeApiKey, cloudflareAccountId: provider === 'cloudflare' ? cloudflareAccountId : undefined, baseUrl: activeBaseUrl
         };
@@ -1362,7 +1380,7 @@ export default function Home() {
 
         return currentGlobalConversations;
     });
-  }, [characters, isSending, generateApiMessagesForCharToChar, model, temperature, useCensorship, provider, activeApiKey, cloudflareAccountId, activeBaseUrl, getMemoryPrompt]);
+  }, [characters, isSending, generateApiMessagesForCharToChar, model, temperature, useCensorship, provider, activeApiKey, cloudflareAccountId, activeBaseUrl, getMemoryPrompt, nextScenario]);
 
   const toggleAutoReply = useCallback(() => {
     if (isAutoReplying) {
@@ -1695,6 +1713,8 @@ export default function Home() {
     if (!lastMessage || lastMessage.sender === 'user') return;
 
     setIsSending(true);
+    const scenarioForThisTurn = nextScenario.trim();
+    if (scenarioForThisTurn) setNextScenario('');
     const abortController = new AbortController();
     generationAbortControllerRef.current = abortController;
     try {
@@ -1710,6 +1730,7 @@ export default function Home() {
       messagesPayload.push({ role: 'system', content: FORMATTING_INSTRUCTIONS_PROMPT });
       const memoryPrompt = getMemoryPrompt(currentConversationId);
       if (memoryPrompt) messagesPayload.push({ role: 'system', content: memoryPrompt });
+      if (scenarioForThisTurn) messagesPayload.push({ role: 'system', content: `次のメッセージで展開するシナリオ（最優先）:\n${scenarioForThisTurn}` });
       messagesPayload.push({ role: 'system', content: currentCharacterForNormalChat.systemPrompt });
       messagesPayload.push(...historyForApi, continuationPrompt);
 
@@ -1789,7 +1810,7 @@ export default function Home() {
         }
         setIsSending(false);
     }
-  }, [currentConversation, currentCharacterForNormalChat, isSending, model, temperature, useCensorship, streamResponse, conversations, currentConversationId, provider, activeApiKey, cloudflareAccountId, activeBaseUrl, getMemoryPrompt]);
+  }, [currentConversation, currentCharacterForNormalChat, isSending, model, temperature, useCensorship, streamResponse, conversations, currentConversationId, provider, activeApiKey, cloudflareAccountId, activeBaseUrl, getMemoryPrompt, nextScenario]);
 
   const handleRetry = useCallback(async (aiMessageId: string) => {
     if (!currentConversation || isSending) return;
@@ -2302,6 +2323,30 @@ export default function Home() {
                           <button onClick={() => setImageToSend(null)} className={`p-1.5 rounded-full hover:${isDarkMode ? 'bg-slate-600' : 'bg-slate-300'} ${effectiveTextColor} transition-colors flex-shrink-0 ml-2`}> <FaTimesCircle size={20}/> </button>
                         </div>
                       )}
+                      {showScenarioEditor && (
+                        <div className={`mb-2 p-2.5 rounded-lg border ${generalBorderColor} ${isDarkMode ? 'bg-slate-700' : 'bg-slate-50'}`}>
+                          <label className={`block text-xs font-medium mb-1.5 ${effectiveTextColor}`}>次のシナリオを指定（次の返答だけに適用）</label>
+                          <textarea
+                            value={scenarioDraft}
+                            onChange={(e) => setScenarioDraft(e.target.value)}
+                            rows={3}
+                            autoFocus
+                            placeholder="例: 突然、見知らぬ人物が部屋に駆け込んでくる。"
+                            className={`w-full p-2 rounded-md text-sm resize-none border ${generalInputFieldBgColor} ${generalTextColor} ${generalBorderColor} focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500`}
+                          />
+                          <div className="mt-1.5 flex justify-end gap-2">
+                            <button onClick={() => { setShowScenarioEditor(false); setScenarioDraft(''); }} className={`px-2.5 py-1 rounded-md text-xs ${isDarkMode ? 'bg-slate-600 text-slate-200' : 'bg-slate-200 text-slate-700'}`}>キャンセル</button>
+                            <button onClick={() => { setNextScenario(scenarioDraft.trim()); setShowScenarioEditor(false); }} className="px-2.5 py-1 rounded-md text-xs bg-indigo-600 text-white hover:bg-indigo-700">設定</button>
+                          </div>
+                        </div>
+                      )}
+                      {nextScenario && !showScenarioEditor && (
+                        <div className={`mb-2 flex items-start gap-1.5 rounded-lg px-2.5 py-1.5 text-xs ${isDarkMode ? 'bg-indigo-900/40 text-indigo-200' : 'bg-indigo-50 text-indigo-700'}`}>
+                          <FaScroll size={11} className="mt-0.5 flex-shrink-0" />
+                          <span className="flex-1 whitespace-pre-wrap break-words">次のシナリオ: {nextScenario}</span>
+                          <button onClick={() => setNextScenario('')} className="flex-shrink-0 opacity-70 hover:opacity-100" title="シナリオ指定を解除"><FaTimes size={11}/></button>
+                        </div>
+                      )}
                       <div className={`flex items-center space-x-2 p-1.5 rounded-xl shadow-sm ${inputFieldActualBgColor} border ${inputFieldActualBorderColor}`}>
                         <button onClick={() => fileInputRef.current?.click()} className={`p-2.5 rounded-lg ${currentModelSupportsImage ? `hover:${isDarkMode ?'bg-slate-600/70':'bg-slate-200/70'} cursor-pointer` : 'opacity-50 cursor-not-allowed'} ${inputFieldActualTextColor} transition-colors`} title={currentModelSupportsImage ? "画像添付" : "現在のモデルは画像に非対応です"} disabled={!currentModelSupportsImage}> <FaPaperclip size={18}/> </button>
                         <input ref={fileInputRef} id="image-upload-hidden" type="file" accept="image/*" className="hidden" onChange={handleImageFileSelect} disabled={!currentModelSupportsImage}/>
@@ -2316,6 +2361,16 @@ export default function Home() {
                             <FaPaperPlane size={18}/>
                           </button>
                         )}
+                      </div>
+                      <div className="mt-1.5 flex items-center gap-2">
+                        <button
+                          onClick={() => { setScenarioDraft(nextScenario); setShowScenarioEditor(true); }}
+                          className={`flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-medium transition-colors ${isDarkMode ? 'bg-slate-700 text-slate-300 hover:bg-slate-600' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}`}
+                          title="次のメッセージだけにシナリオを指定"
+                        >
+                          <FaScroll size={10} />
+                          次のシナリオを指定
+                        </button>
                       </div>
                     </div>
                     )}
