@@ -21,7 +21,7 @@ import MessageItem from '../components/MessageItem';
 import PublicCharacterList from '../components/PublicCharacterList';
 import RemixTreeModal from '../components/RemixTreeModal';
 import { FORMATTING_INSTRUCTIONS_PROMPT, CREATOR_PERSONA_PROMPTS } from '../lib/prompts';
-import { Message, Character, Conversation, ChutesApiRequestBody, EmotionGauges, AIProvider, CustomEndpoint } from '../lib/types';
+import { Message, Character, Conversation, ChutesApiRequestBody, EmotionGauges, AIProvider, CustomEndpoint, ConversationMemory } from '../lib/types';
 import { renderFormattedText, getOrCreateAnonymousUserId } from '../lib/utils';
 import { extractThinking, extractDeltaReasoning } from '../lib/thinking';
 
@@ -29,6 +29,11 @@ import { extractThinking, extractDeltaReasoning } from '../lib/thinking';
 const SWIPE_THRESHOLD = 50;
 const API_MESSAGE_HISTORY_COUNT = 20;
 const MAX_AUTO_REPLY_TURNS = 10;
+
+const MEMORY_SUMMARY_SYSTEM_PROMPT = `あなたは会話の記憶を要約するアシスタントです。
+古い会話から、今後の会話を続けるために必要な事実だけを抽出してください。
+特にユーザーの好み・嫌いなこと・大事にしていること、キャラクターとの約束や共有した出来事、関係性の変化を重視します。
+出力は日本語の簡潔な箇条書き（各行を「- 」で始める）のみとし、要約以外の説明や見出しは一切書かないでください。`;
 
 const LIGHT_MODE_CHAT_BACKGROUNDS = {
     '青空': '#89C4FA', // Used for LINE theme
@@ -88,6 +93,7 @@ const cleanAIReplyWithReasoning = (reply: string, apiReasoning?: string) => {
 
 export default function Home() {
   const [conversations, setConversations] = useState<Conversation[]>([])
+  const [conversationMemories, setConversationMemories] = useState<Record<string, ConversationMemory>>({})
   const [currentConversationId, setCurrentConversationId] = useState<string>('')
   const [input, setInput] = useState('')
   const [provider, setProvider] = useState<AIProvider>('openrouter')
@@ -205,6 +211,9 @@ export default function Home() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const generationAbortControllerRef = useRef<AbortController | null>(null)
+  const memoriesRef = useRef<Record<string, ConversationMemory>>({})
+  const memoryBusyRef = useRef(false)
+  memoriesRef.current = conversationMemories
   const chatMessagesContainerRef = useRef<HTMLDivElement>(null)
   const sidebarRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef<number | null>(null);
@@ -262,6 +271,9 @@ export default function Home() {
           groupParticipantIds: conv.groupParticipantIds || [],
         }));
         setConversations(loadedConversations);
+        if (data.conversationMemories && typeof data.conversationMemories === 'object') {
+          setConversationMemories(data.conversationMemories);
+        }
 
         if (data.characters && data.characters.length > 0) {
           loadedCharacters = (data.characters || []).map((char: any): Character => ({
@@ -380,7 +392,7 @@ export default function Home() {
   useEffect(() => {
     if (conversations.length > 0 || characters.length > 0 || currentConversationId || currentCharacterId) {
         const data = {
-          conversations, characters, currentConversationId, currentCharacterId,
+          conversations, characters, conversationMemories, currentConversationId, currentCharacterId,
           isDarkMode, useCensorship, streamResponse,
           lineThemeActive, isAutoReplying, // showEmotionIcons removed
           chatFontSize, // Save chat font size
@@ -404,7 +416,89 @@ export default function Home() {
         };
         localStorage.setItem('chatAppData', JSON.stringify(data));
     }
-  }, [conversations, characters, currentConversationId, currentCharacterId, isDarkMode, useCensorship, streamResponse, lineThemeActive, isAutoReplying, chatFontSize, allowAICustomTextColor, provider, geminiApiKey, groqApiKey, numesApiKey, cloudflareApiKey, cloudflareAccountId, customEndpoints, selectedCustomEndpointId, openRouterModel, geminiModel, groqModel, numesModel, cloudflareModel, model, temperature, customPersonaPrompts]);
+  }, [conversations, characters, conversationMemories, currentConversationId, currentCharacterId, isDarkMode, useCensorship, streamResponse, lineThemeActive, isAutoReplying, chatFontSize, allowAICustomTextColor, provider, geminiApiKey, groqApiKey, numesApiKey, cloudflareApiKey, cloudflareAccountId, customEndpoints, selectedCustomEndpointId, openRouterModel, geminiModel, groqModel, numesModel, cloudflareModel, model, temperature, customPersonaPrompts]);
+
+  const getMemoryPrompt = useCallback((convId: string) => {
+    const summary = memoriesRef.current[convId]?.summary?.trim();
+    if (!summary) return '';
+    return `【過去の会話の要約（直近${API_MESSAGE_HISTORY_COUNT}件より前）】\n${summary}`;
+  }, []);
+
+  // Messages older than the recent window are summarized into a compact memory
+  // prompt so the model can still recall earlier facts without sending them all.
+  useEffect(() => {
+    if (isSending) return;
+    const conv = conversations.find(c => c.id === currentConversationId);
+    if (!conv) return;
+
+    const summarizedCount = conversationMemories[conv.id]?.messageCount || 0;
+    const oldCount = Math.max(0, conv.messages.length - API_MESSAGE_HISTORY_COUNT);
+    if (oldCount <= summarizedCount || memoryBusyRef.current) return;
+
+    memoryBusyRef.current = true;
+
+    (async () => {
+      try {
+        const newLines = conv.messages
+          .slice(summarizedCount, oldCount)
+          .filter(m => m.sender !== 'system')
+          .map(m => {
+            const speaker = characters.find(c => c.id === m.sender)?.name
+              || (m.sender === 'user' ? 'ユーザー' : 'キャラクター');
+            const text = m.text
+              .replace(/\[感情:.+?\]/, '')
+              .replace(/（ユーザーがこの画像を添付しました。[^）]*）/g, '（画像を添付）')
+              .trim();
+            return text ? `${speaker}: ${text}` : '';
+          })
+          .filter(Boolean);
+
+        if (newLines.length === 0) return;
+
+        const existingSummary = conversationMemories[conv.id]?.summary?.trim();
+        const userContent = [
+          existingSummary ? `これまでの要約:\n${existingSummary}\n\n` : '',
+          '新しく対象となった古いメッセージ:\n' + newLines.join('\n'),
+          '\n上記を統合した簡潔な要約のみを日本語の箇条書きで出力してください。',
+        ].join('');
+
+        const requestBody: ChutesApiRequestBody = {
+          model,
+          messages: [
+            { role: 'system', content: MEMORY_SUMMARY_SYSTEM_PROMPT },
+            { role: 'user', content: userContent },
+          ],
+          temperature: 0.3,
+          useCensorship: false,
+          provider,
+          apiKey: activeApiKey,
+          cloudflareAccountId: provider === 'cloudflare' ? cloudflareAccountId : undefined,
+          baseUrl: activeBaseUrl,
+        };
+
+        const response = await fetch('/api/chutes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(requestBody),
+        });
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const data = await response.json();
+        const summary = cleanAIReply(data.reply || '').trim();
+        if (!summary) return;
+
+        setConversationMemories(prev => ({
+          ...prev,
+          [conv.id]: { summary, messageCount: oldCount },
+        }));
+      } catch (error) {
+        console.error('Failed to summarize conversation memory:', error);
+      } finally {
+        memoryBusyRef.current = false;
+      }
+    })();
+  }, [conversations, currentConversationId, conversationMemories, isSending, characters, model, provider, activeApiKey, cloudflareAccountId, activeBaseUrl, getMemoryPrompt]);
 
   useEffect(() => {
     const sidebarElement = sidebarRef.current;
@@ -847,8 +941,10 @@ export default function Home() {
                     };
                 });
 
+                const memoryPrompt = getMemoryPrompt(currentConversationId);
                 const messagesPayload = [
                   { role: 'system', content: FORMATTING_INSTRUCTIONS_PROMPT },
+                  ...(memoryPrompt ? [{ role: 'system', content: memoryPrompt }] : []),
                   { role: 'system', content: character.systemPrompt },
                   ...historyForApi
                 ];
@@ -930,6 +1026,8 @@ export default function Home() {
 
             const messagesPayload = [];
             messagesPayload.push({ role: 'system', content: FORMATTING_INSTRUCTIONS_PROMPT });
+            const memoryPrompt = getMemoryPrompt(currentConversationId);
+            if (memoryPrompt) messagesPayload.push({ role: 'system', content: memoryPrompt });
             messagesPayload.push({ role: 'system', content: systemPrompt });
             messagesPayload.push(...historyForApi);
             const apiRequestBody: ChutesApiRequestBody = { model, messages: messagesPayload, temperature, useCensorship, provider, apiKey: activeApiKey, cloudflareAccountId: provider === 'cloudflare' ? cloudflareAccountId : undefined, baseUrl: activeBaseUrl, stream: streamResponse };
@@ -1056,7 +1154,7 @@ export default function Home() {
         }
         setIsSending(false);
     }
-  }, [input, imageToSend, currentConversationId, currentCharacterForNormalChat, currentModelSupportsImage, isSending, model, temperature, useCensorship, streamResponse, conversations, currentConversation, characters, provider, activeApiKey, cloudflareAccountId, activeBaseUrl]);
+  }, [input, imageToSend, currentConversationId, currentCharacterForNormalChat, currentModelSupportsImage, isSending, model, temperature, useCensorship, streamResponse, conversations, currentConversation, characters, provider, activeApiKey, cloudflareAccountId, activeBaseUrl, getMemoryPrompt]);
 
 
   const sendQuickMessage = useCallback((text: string) => {
@@ -1128,12 +1226,16 @@ export default function Home() {
     modeSpecificInstructions: string,
     participantIds: [string, string],
     speakerCharacterId: string,
-    opponentLastMessageText?: string
+    opponentLastMessageText?: string,
+    memoryPrompt?: string
   ): Array<{role: string, content: string}> => {
     const systemPromptsInitial: Array<{role: string, content: string}> = [
-      { role: 'system', content: FORMATTING_INSTRUCTIONS_PROMPT },
-      { role: 'system', content: characterSystemPrompt }
+      { role: 'system', content: FORMATTING_INSTRUCTIONS_PROMPT }
     ];
+    if (memoryPrompt?.trim()) {
+      systemPromptsInitial.push({ role: 'system', content: memoryPrompt });
+    }
+    systemPromptsInitial.push({ role: 'system', content: characterSystemPrompt });
     if (modeSpecificInstructions && modeSpecificInstructions.trim() !== '') {
       systemPromptsInitial.push({ role: 'system', content: modeSpecificInstructions });
     }
@@ -1207,7 +1309,8 @@ export default function Home() {
           modeSpecificInstructions,
           participantIds,
           speakerCharId,
-          promptTextForSpeaker
+          promptTextForSpeaker,
+          getMemoryPrompt(conversationId)
         );
         const apiRequestBody: ChutesApiRequestBody = {
           model: speakerModel, messages: apiPayloadMessages, temperature, useCensorship, provider, apiKey: activeApiKey, cloudflareAccountId: provider === 'cloudflare' ? cloudflareAccountId : undefined, baseUrl: activeBaseUrl
@@ -1259,7 +1362,7 @@ export default function Home() {
 
         return currentGlobalConversations;
     });
-  }, [characters, isSending, generateApiMessagesForCharToChar, model, temperature, useCensorship, provider, activeApiKey, cloudflareAccountId, activeBaseUrl]);
+  }, [characters, isSending, generateApiMessagesForCharToChar, model, temperature, useCensorship, provider, activeApiKey, cloudflareAccountId, activeBaseUrl, getMemoryPrompt]);
 
   const toggleAutoReply = useCallback(() => {
     if (isAutoReplying) {
@@ -1471,6 +1574,11 @@ export default function Home() {
     if (!conversationToDeleteId) return;
     try {
       setConversations(prevConvs => prevConvs.filter(conv => conv.id !== conversationToDeleteId));
+      setConversationMemories(prev => {
+        const next = { ...prev };
+        delete next[conversationToDeleteId];
+        return next;
+      });
       if (currentConversationId === conversationToDeleteId) {
         setCurrentConversationId('');
         setIsAutoReplying(false);
@@ -1600,6 +1708,8 @@ export default function Home() {
       const continuationPrompt = { role: 'user', content: "続けてください。" };
       const messagesPayload = [];
       messagesPayload.push({ role: 'system', content: FORMATTING_INSTRUCTIONS_PROMPT });
+      const memoryPrompt = getMemoryPrompt(currentConversationId);
+      if (memoryPrompt) messagesPayload.push({ role: 'system', content: memoryPrompt });
       messagesPayload.push({ role: 'system', content: currentCharacterForNormalChat.systemPrompt });
       messagesPayload.push(...historyForApi, continuationPrompt);
 
@@ -1679,7 +1789,7 @@ export default function Home() {
         }
         setIsSending(false);
     }
-  }, [currentConversation, currentCharacterForNormalChat, isSending, model, temperature, useCensorship, streamResponse, conversations, currentConversationId, provider, activeApiKey, cloudflareAccountId, activeBaseUrl]);
+  }, [currentConversation, currentCharacterForNormalChat, isSending, model, temperature, useCensorship, streamResponse, conversations, currentConversationId, provider, activeApiKey, cloudflareAccountId, activeBaseUrl, getMemoryPrompt]);
 
   const handleRetry = useCallback(async (aiMessageId: string) => {
     if (!currentConversation || isSending) return;

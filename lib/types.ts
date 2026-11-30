@@ -11,6 +11,12 @@ export interface Message {
   reasoning?: string;
 }
 
+// Summary of messages that fell outside the recent-message window.
+export interface ConversationMemory {
+  summary: string;
+  messageCount: number;
+}
+
 export interface EmotionGauges {
   intimacy: number;
   trust: number;
