@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { FaUserCircle, FaUndo, FaSave, FaRedo, FaPlay, FaEdit, FaMagic, FaBrain } from 'react-icons/fa';
 import { Message, Character, Conversation } from '../lib/types';
 
@@ -13,7 +13,7 @@ interface MessageItemProps {
   setEditingMessageText: (text: string) => void;
   handleCancelEditMessage: () => void;
   handleSaveEditMessage: () => void;
-  handleEditMessage: (id: string, text: string) => void;
+  handleEditMessage: (id: string, text: string, manualOnly?: boolean) => void;
   handleUndoMessageEdit?: (id: string) => void;
   handleRetry: (id: string) => void;
   handleContinueConversation: () => void;
@@ -61,6 +61,8 @@ const MessageItem = React.memo(({
   renderFormattedText,
   formatTime
 }: MessageItemProps) => {
+  const [showEditMenu, setShowEditMenu] = useState(false);
+
   if (msg.sender === 'system') {
     return (
       <div className="text-center my-2">
@@ -203,16 +205,43 @@ const MessageItem = React.memo(({
                 </button>
               )}
 
-              {handleOpenAIEditMessageModal && (
-                <button
-                  onClick={() => handleOpenAIEditMessageModal(msg)}
-                  disabled={isSending}
-                  className={`flex items-center px-2 py-1 rounded-md text-xs ${isDarkMode ? 'text-indigo-300 hover:text-indigo-100 bg-indigo-900/40 hover:bg-indigo-800/60' : 'text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100'} transition-colors duration-150 opacity-90 hover:opacity-100`}
-                  title="AIでメッセージを再生成・指示編集"
-                >
-                  <FaMagic size={10} className="mr-1 text-indigo-400" />
-                  <span>AI編集</span>
-                </button>
+              {(handleOpenAIEditMessageModal || handleEditMessage) && (
+                <div className="relative">
+                  <button
+                    onClick={() => setShowEditMenu(prev => !prev)}
+                    disabled={isSending}
+                    className={`flex items-center px-2 py-1 rounded-md text-xs ${isDarkMode ? 'text-indigo-300 hover:text-indigo-100 bg-indigo-900/40 hover:bg-indigo-800/60' : 'text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100'} transition-colors duration-150 opacity-90 hover:opacity-100`}
+                    title="このメッセージを編集"
+                  >
+                    <FaEdit size={10} className="mr-1" />
+                    <span>編集</span>
+                  </button>
+                  {showEditMenu && (
+                    <div className={`absolute z-20 mt-1 left-0 w-36 rounded-lg border shadow-lg overflow-hidden ${isDarkMode ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-200'}`}>
+                      <button
+                        onClick={() => {
+                          setShowEditMenu(false);
+                          if (handleOpenAIEditMessageModal) handleOpenAIEditMessageModal(msg);
+                          else handleEditMessage(msg.id, msg.text, true);
+                        }}
+                        className={`w-full flex items-center gap-1.5 px-3 py-2 text-left text-xs ${isDarkMode ? 'text-indigo-300 hover:bg-slate-700' : 'text-indigo-600 hover:bg-indigo-50'}`}
+                      >
+                        <FaMagic size={10} />
+                        AIで編集 <span className="opacity-60">（既定）</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowEditMenu(false);
+                          handleEditMessage(msg.id, msg.text, true);
+                        }}
+                        className={`w-full flex items-center gap-1.5 px-3 py-2 text-left text-xs border-t ${isDarkMode ? 'text-slate-300 hover:bg-slate-700 border-slate-600' : 'text-slate-600 hover:bg-slate-50 border-slate-200'}`}
+                      >
+                        <FaEdit size={10} />
+                        手動で編集
+                      </button>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           )}

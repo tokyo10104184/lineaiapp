@@ -185,6 +185,7 @@ export default function Home() {
 
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [editingMessageText, setEditingMessageText] = useState<string>('');
+  const [manualEditOnly, setManualEditOnly] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishingCharacterId, setPublishingCharacterId] = useState<string | null>(null);
@@ -1672,7 +1673,8 @@ export default function Home() {
     reader.readAsDataURL(file); if (fileInputRef.current) fileInputRef.current.value = '';
   }, []);
 
-  const handleEditMessage = useCallback((messageId: string, currentText: string) => {
+  const handleEditMessage = useCallback((messageId: string, currentText: string, manualOnly: boolean = false) => {
+    setManualEditOnly(manualOnly);
     setEditingMessageId(messageId);
     setEditingMessageText(currentText);
     setConversations(prev => prev.map(conv =>
@@ -1692,6 +1694,7 @@ export default function Home() {
     }
     setEditingMessageId(null);
     setEditingMessageText('');
+    setManualEditOnly(false);
   }, [editingMessageId, currentConversationId]);
 
   const handleSaveEditMessage = useCallback(() => {
@@ -1699,8 +1702,32 @@ export default function Home() {
         handleCancelEditMessage();
         return;
     }
+
+    if (manualEditOnly) {
+        setConversations(prev => prev.map(conv =>
+            conv.id === currentConversationId
+                ? {
+                    ...conv,
+                    messages: conv.messages.map(msg => (msg.id === editingMessageId
+                        ? {
+                            ...msg,
+                            text: editingMessageText,
+                            isEditing: false,
+                            originalText: undefined,
+                            editHistory: [...(msg.editHistory || []), msg.text],
+                        }
+                        : msg)),
+                }
+                : conv
+        ));
+        setEditingMessageId(null);
+        setEditingMessageText('');
+        setManualEditOnly(false);
+        return;
+    }
+
     sendMessage(editingMessageText, editingMessageId);
-  }, [editingMessageId, editingMessageText, sendMessage, handleCancelEditMessage]);
+  }, [editingMessageId, editingMessageText, manualEditOnly, currentConversationId, sendMessage, handleCancelEditMessage]);
 
   const handleContinueConversation = useCallback(async () => {
     if (!currentConversation || currentConversation.isCharToCharConversation || currentConversation.isGroupChat || !currentCharacterForNormalChat || isSending) {
