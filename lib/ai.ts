@@ -38,51 +38,6 @@ function buildOpenAICompatibleUrl(baseUrl: string, path: string): string {
   return `${withoutChatCompletions}${path}`;
 }
 
-// Provider-specific translation of the thinking settings.
-// Gemini 2.5 accepts an explicit token budget; newer Gemini models use effort
-// tiers instead. OpenRouter and OpenAI-compatible endpoints use the reasoning object.
-function getThinkingParams(selectedProvider: AIProvider, payload: ChutesApiRequestBody): Record<string, unknown> {
-  const requestedBudget = payload.thinkingBudget;
-  const budget = requestedBudget && requestedBudget > 0 ? Math.floor(requestedBudget) : undefined;
-  const force = payload.forceThinking === true;
-
-  if (!budget && !force) return {};
-
-  const budgetToEffort = (value: number) =>
-    value <= 1024 ? 'low' : value <= 8192 ? 'medium' : 'high';
-
-  if (selectedProvider === 'gemini') {
-    if (/gemini-2\.5/i.test(payload.model || '')) {
-      return {
-        extra_body: {
-          google: {
-            thinking_config: {
-              thinking_budget: budget ?? 1024,
-              include_thoughts: true,
-            },
-          },
-        },
-      };
-    }
-    // Gemini 3/4 do not support thinking_budget; use an effort tier to force it.
-    return { reasoning_effort: budget ? budgetToEffort(budget) : 'medium' };
-  }
-
-  if (selectedProvider === 'openrouter' || selectedProvider === 'custom') {
-    const reasoning: Record<string, unknown> = {};
-    if (force) reasoning.enabled = true;
-    if (budget) reasoning.max_tokens = budget;
-    return { reasoning };
-  }
-
-  // Best-effort OpenAI-style hint for other providers when explicitly forced.
-  if (force) {
-    return { reasoning_effort: budget ? budgetToEffort(budget) : 'medium' };
-  }
-
-  return {};
-}
-
 // Helper to get raw Response object (for streaming or non-streaming)
 export async function getAiResponseRaw(payload: ChutesApiRequestBody, stream: boolean = false): Promise<Response> {
   const { messages: rawMessages, model, temperature = 0.7, provider, cloudflareAccountId } = payload;
@@ -111,7 +66,6 @@ export async function getAiResponseRaw(payload: ChutesApiRequestBody, stream: bo
         model: model,
         messages: messages,
         temperature: temperature,
-        ...getThinkingParams(selectedProvider, payload),
         stream: stream,
       }),
     });
@@ -139,7 +93,6 @@ export async function getAiResponseRaw(payload: ChutesApiRequestBody, stream: bo
         model: model,
         messages: messages,
         temperature: temperature,
-        ...getThinkingParams(selectedProvider, payload),
         stream: stream,
       }),
     });
@@ -167,7 +120,6 @@ export async function getAiResponseRaw(payload: ChutesApiRequestBody, stream: bo
         model: model,
         messages: messages,
         temperature: temperature,
-        ...getThinkingParams(selectedProvider, payload),
         stream: stream,
       }),
     });
@@ -200,7 +152,6 @@ export async function getAiResponseRaw(payload: ChutesApiRequestBody, stream: bo
         model: model,
         messages: messages,
         temperature: temperature,
-        ...getThinkingParams(selectedProvider, payload),
         stream: stream,
       }),
     });
@@ -237,7 +188,6 @@ export async function getAiResponseRaw(payload: ChutesApiRequestBody, stream: bo
         model: model,
         messages: messages,
         temperature: temperature,
-        ...getThinkingParams(selectedProvider, payload),
         stream: stream,
       }),
     });
@@ -270,7 +220,6 @@ export async function getAiResponseRaw(payload: ChutesApiRequestBody, stream: bo
         model: model,
         messages: messages,
         temperature: temperature,
-        ...getThinkingParams(selectedProvider, payload),
         stream: stream,
       }),
     });

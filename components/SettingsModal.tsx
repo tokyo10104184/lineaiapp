@@ -32,10 +32,6 @@ interface SettingsModalProps {
   setUseCensorship: (useCensorship: boolean) => void;
   streamResponse?: boolean;
   setStreamResponse?: (streamResponse: boolean) => void;
-  thinkingBudgetEnabled?: boolean;
-  setThinkingBudgetEnabled?: (enabled: boolean) => void;
-  thinkingBudget?: number;
-  setThinkingBudget?: (budget: number) => void;
   lineThemeActive: boolean;
   setLineThemeActive: (lineThemeActive: boolean) => void;
   allowAICustomTextColor: boolean;
@@ -103,10 +99,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   setUseCensorship,
   streamResponse = true,
   setStreamResponse,
-  thinkingBudgetEnabled = false,
-  setThinkingBudgetEnabled,
-  thinkingBudget = 2048,
-  setThinkingBudget,
   lineThemeActive,
   setLineThemeActive,
   allowAICustomTextColor,
@@ -548,32 +540,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
               <input type="range" min="0.1" max="1.5" step="0.1" value={temperature} onChange={(e) => setTemperature(parseFloat(e.target.value))} className={`w-full h-2 rounded-lg appearance-none cursor-pointer ${isDarkMode ? 'bg-slate-700 accent-indigo-500' : 'bg-slate-200 accent-indigo-500'}`} />
             </div>
-            <ToggleSwitch
-              label="Thinking予算を指定"
-              description="推論モデルが考えるのに使えるトークン数を指定します（対応プロバイダーのみ）。"
-              enabled={thinkingBudgetEnabled}
-              onToggle={() => setThinkingBudgetEnabled && setThinkingBudgetEnabled(!thinkingBudgetEnabled)}
-            />
-            {thinkingBudgetEnabled && (
-              <div>
-                <label className="block text-sm font-medium mb-1.5">Thinking予算 (トークン)</label>
-                <input
-                  type="number"
-                  min={0}
-                  step={256}
-                  className={`w-full px-3 py-2.5 border rounded-lg text-sm shadow-sm ${inputBgColor} ${textColor} ${borderColor} focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors`}
-                  value={thinkingBudget}
-                  onChange={(e) => {
-                    const value = parseInt(e.target.value, 10);
-                    if (setThinkingBudget) setThinkingBudget(isNaN(value) ? 0 : Math.max(0, value));
-                  }}
-                  placeholder="2048"
-                />
-                <div className={`text-xs mt-1.5 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                  OpenRouter / カスタムエンドポイントは reasoning.max_tokens、Gemini は thinking_config として送信されます。対応しないプロバイダーでは無視されます。
-                </div>
-              </div>
-            )}
             <ToggleSwitch
               label="検閲を使用"
               description="AIの応答に検閲を適用します。"
