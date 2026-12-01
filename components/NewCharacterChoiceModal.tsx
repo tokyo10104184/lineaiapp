@@ -20,7 +20,7 @@ const NewCharacterChoiceModal = ({
 }: NewCharacterChoiceModalProps) => {
   if (!isOpen) return null;
 
-  const generalPanelBgColor = isDarkMode ? 'bg-slate-800' : 'bg-white';
+  const generalPanelBgColor = isDarkMode ? 'bg-[#1a222d]' : 'bg-white';
   const generalTextColor = isDarkMode ? 'text-slate-200' : 'text-slate-700';
 
   return (
@@ -42,7 +42,7 @@ const NewCharacterChoiceModal = ({
               onManualCreate();
               onClose();
             }}
-            className={`w-full flex items-center justify-center p-4 rounded-lg border transition-colors ${isDarkMode ? 'border-slate-700 hover:bg-slate-700' : 'border-slate-300 hover:bg-slate-100'}`}
+            className={`w-full flex items-center justify-center p-4 rounded-lg border transition-colors ${isDarkMode ? 'border-slate-700 hover:bg-[#232d3a]' : 'border-slate-300 hover:bg-slate-100'}`}
           >
             <FaPen className="mr-3 text-indigo-400" />
             <div>
@@ -57,7 +57,7 @@ const NewCharacterChoiceModal = ({
               onQuickCreate();
               onClose();
             }}
-            className={`w-full flex items-center justify-center p-4 rounded-lg border transition-colors ${isDarkMode ? 'border-slate-700 hover:bg-slate-700' : 'border-slate-300 hover:bg-slate-100'}`}
+            className={`w-full flex items-center justify-center p-4 rounded-lg border transition-colors ${isDarkMode ? 'border-slate-700 hover:bg-[#232d3a]' : 'border-slate-300 hover:bg-slate-100'}`}
           >
             <FaRobot className="mr-3 text-pink-400" />
             <div>
@@ -69,7 +69,7 @@ const NewCharacterChoiceModal = ({
           </button>
         </div>
         <div className="mt-6 text-center">
-            <button onClick={onClose} className={`px-5 py-2 text-sm rounded-lg hover:bg-opacity-80 transition-colors ${isDarkMode ? 'bg-slate-700' : 'bg-slate-200'}`}>
+            <button onClick={onClose} className={`px-5 py-2 text-sm rounded-lg hover:bg-opacity-80 transition-colors ${isDarkMode ? 'bg-[#232d3a]' : 'bg-slate-200'}`}>
                 キャンセル
             </button>
         </div>

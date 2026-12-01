@@ -50,9 +50,9 @@ const GroupChatCreationModal: React.FC<GroupChatCreationModalProps> = ({
   };
 
   // These constants should be used by the JSX below
-  const panelBgColor = isDarkMode ? 'bg-slate-800' : 'bg-white';
+  const panelBgColor = isDarkMode ? 'bg-[#1a222d]' : 'bg-white';
   const textColor = isDarkMode ? 'text-slate-200' : 'text-slate-700';
-  const inputFieldBgColor = isDarkMode ? 'bg-slate-700' : 'bg-slate-100';
+  const inputFieldBgColor = isDarkMode ? 'bg-[#232d3a]' : 'bg-slate-100';
   const inputBorderColor = isDarkMode ? 'border-slate-600' : 'border-slate-300';
   const buttonDisabledColor = isDarkMode ? 'bg-slate-600 cursor-not-allowed' : 'bg-slate-400 cursor-not-allowed';
   const buttonEnabledColor = 'bg-indigo-600 hover:bg-indigo-700 text-white';
@@ -70,7 +70,7 @@ const GroupChatCreationModal: React.FC<GroupChatCreationModalProps> = ({
           </h3>
           <button
             onClick={onClose}
-            className={`p-1.5 rounded-full ${isDarkMode ? 'hover:bg-slate-700' : 'hover:bg-slate-200'} transition-colors`}
+            className={`p-1.5 rounded-full ${isDarkMode ? 'hover:bg-[#232d3a]' : 'hover:bg-slate-200'} transition-colors`}
           >
             <FaTimes size={22} />
           </button>
@@ -108,7 +108,7 @@ const GroupChatCreationModal: React.FC<GroupChatCreationModalProps> = ({
                     className={`flex items-center p-3 rounded-lg cursor-pointer transition-all duration-150
                                 ${selectedCharacterIds.includes(char.id)
                                 ? (isDarkMode ? 'bg-indigo-500 text-white shadow-md ring-2 ring-indigo-400' : 'bg-indigo-100 text-indigo-700 shadow-md ring-2 ring-indigo-300')
-                                : (isDarkMode ? `bg-slate-700 hover:bg-slate-600/80` : `bg-slate-50 hover:bg-slate-100`)}
+                                : (isDarkMode ? `bg-[#232d3a] hover:bg-slate-600/80` : `bg-slate-50 hover:bg-slate-100`)}
                                 ${ (selectedCharacterIds.length >= 5 && !selectedCharacterIds.includes(char.id)) ? 'opacity-60 cursor-not-allowed' : '' }
                             `}
                     >
@@ -149,7 +149,7 @@ const GroupChatCreationModal: React.FC<GroupChatCreationModalProps> = ({
         <div className="mt-8 flex flex-col sm:flex-row justify-end items-center gap-3 pt-4 border-t" style={{borderColor: inputBorderColor}}>
           <button
             onClick={onClose}
-            className={`px-6 py-2.5 rounded-lg border ${inputBorderColor} ${isDarkMode ? 'hover:bg-slate-700' : 'hover:bg-slate-100'} transition-colors duration-150 w-full sm:w-auto font-medium shadow-sm`}
+            className={`px-6 py-2.5 rounded-lg border ${inputBorderColor} ${isDarkMode ? 'hover:bg-[#232d3a]' : 'hover:bg-slate-100'} transition-colors duration-150 w-full sm:w-auto font-medium shadow-sm`}
           >
             キャンセル
           </button>

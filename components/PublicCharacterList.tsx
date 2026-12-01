@@ -23,7 +23,7 @@ const PublicCharacterList: React.FC<PublicCharacterListProps> = ({
   const [userId, setUserId] = useState<string>('');
 
   const generalTextColor = isDarkMode ? 'text-slate-200' : 'text-slate-700';
-  const cardBgColor = isDarkMode ? 'bg-slate-800' : 'bg-white';
+  const cardBgColor = isDarkMode ? 'bg-[#1a222d]' : 'bg-white';
   const borderColor = isDarkMode ? 'border-slate-700' : 'border-slate-200';
 
   useEffect(() => {
@@ -134,7 +134,7 @@ const PublicCharacterList: React.FC<PublicCharacterListProps> = ({
             </p>
         </div>
 
-        <div className={`flex bg-slate-200 dark:bg-slate-700 rounded-lg p-1`}>
+        <div className={`flex bg-slate-200 dark:bg-[#232d3a] rounded-lg p-1`}>
           <button
             onClick={() => setSortBy('favorites')}
             className={`px-4 py-2 text-sm font-medium rounded-md transition-all ${
@@ -226,7 +226,7 @@ const PublicCharacterList: React.FC<PublicCharacterListProps> = ({
                         isPublic: true, // source is public
                         public_id: char.id
                     } as Character)}
-                    className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium border border-indigo-200 dark:border-slate-600 hover:bg-indigo-50 dark:hover:bg-slate-700 text-indigo-600 dark:text-indigo-400 transition-colors flex items-center justify-center`}
+                    className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium border border-indigo-200 dark:border-slate-600 hover:bg-indigo-50 dark:hover:bg-[#232d3a] text-indigo-600 dark:text-indigo-400 transition-colors flex items-center justify-center`}
                     title="このキャラクターを元に新しいキャラを作る"
                 >
                     <FaMagic className="mr-2" /> リミックス

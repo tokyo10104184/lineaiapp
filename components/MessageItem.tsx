@@ -66,7 +66,7 @@ const MessageItem = React.memo(({
   if (msg.sender === 'system') {
     return (
       <div className="text-center my-2">
-        <span className={`text-xs px-3 py-1 rounded-full ${isDarkMode ? 'bg-slate-700 text-slate-300' : 'bg-slate-200 text-slate-600'}`}>
+        <span className={`text-xs px-3 py-1 rounded-full ${isDarkMode ? 'bg-[#232d3a] text-slate-300' : 'bg-slate-200 text-slate-600'}`}>
           {msg.text}
         </span>
       </div>
@@ -98,11 +98,11 @@ const MessageItem = React.memo(({
 
   if (lineThemeActive) {
     if (justifyContentClass === 'justify-end') {
-      bubbleClass = `rounded-tr-none ${isLineDark ? 'bg-green-700 text-gray-100' : 'bg-[#90EE90] text-black'}`;
-      messageTextColorClass = isLineDark ? 'text-gray-100' : 'text-black';
+      bubbleClass = `rounded-tr-none ${isLineDark ? 'bg-[#2f6b4f] text-[#e6f4ea]' : 'bg-[#90EE90] text-black'}`;
+      messageTextColorClass = isLineDark ? 'text-[#e6f4ea]' : 'text-black';
     } else {
-      bubbleClass = `rounded-tl-none ${isLineDark ? 'bg-slate-700 text-slate-100' : 'bg-white text-black'}`;
-      messageTextColorClass = isLineDark ? 'text-slate-100' : 'text-black';
+      bubbleClass = `rounded-tl-none ${isLineDark ? 'bg-[#26313e] text-[#dbe3ec]' : 'bg-white text-black'}`;
+      messageTextColorClass = isLineDark ? 'text-[#dbe3ec]' : 'text-black';
     }
     bubbleClass += ' relative rounded-xl px-3.5 py-2.5 shadow-md break-words min-w-[70px]';
   } else {
@@ -164,7 +164,7 @@ const MessageItem = React.memo(({
                     <FaBrain size={11} />
                     <span>思考過程</span>
                   </summary>
-                  <div className={`mt-1.5 max-h-60 overflow-y-auto custom-scrollbar whitespace-pre-wrap break-words rounded-lg p-2 text-xs leading-relaxed ${isDarkMode ? 'bg-slate-700/70 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
+                  <div className={`mt-1.5 max-h-60 overflow-y-auto custom-scrollbar whitespace-pre-wrap break-words rounded-lg p-2 text-xs leading-relaxed ${isDarkMode ? 'bg-[#1f2935] text-[#c7d2de]' : 'bg-slate-100 text-slate-600'}`}>
                     {msg.reasoning}
                   </div>
                 </details>
@@ -192,7 +192,7 @@ const MessageItem = React.memo(({
               <button
                 onClick={() => handleRetry(msg.id)}
                 disabled={isSending}
-                className={`flex items-center px-2 py-1 rounded-md text-xs ${isDarkMode ? 'text-slate-400 hover:text-slate-200 bg-slate-700/70 hover:bg-slate-600' : 'text-slate-500 hover:text-slate-700 bg-slate-200 hover:bg-slate-300'} transition-colors duration-150 opacity-80 hover:opacity-100`}
+                className={`flex items-center px-2 py-1 rounded-md text-xs ${isDarkMode ? 'text-slate-400 hover:text-slate-200 bg-[#232d3a]/70 hover:bg-slate-600' : 'text-slate-500 hover:text-slate-700 bg-slate-200 hover:bg-slate-300'} transition-colors duration-150 opacity-80 hover:opacity-100`}
                 title="この時点からAIの応答を再生成"
               >
                 <FaRedo size={10} className="mr-1" />
@@ -203,7 +203,7 @@ const MessageItem = React.memo(({
                 <button
                   onClick={() => handleContinueConversation()}
                   disabled={isSending}
-                  className={`flex items-center px-2 py-1 rounded-md text-xs ${isDarkMode ? 'text-slate-400 hover:text-slate-200 bg-slate-700/70 hover:bg-slate-600' : 'text-slate-500 hover:text-slate-700 bg-slate-200 hover:bg-slate-300'} transition-colors duration-150 opacity-70 hover:opacity-100`}
+                  className={`flex items-center px-2 py-1 rounded-md text-xs ${isDarkMode ? 'text-slate-400 hover:text-slate-200 bg-[#232d3a]/70 hover:bg-slate-600' : 'text-slate-500 hover:text-slate-700 bg-slate-200 hover:bg-slate-300'} transition-colors duration-150 opacity-70 hover:opacity-100`}
                   title="AIに返信を続けさせる"
                 >
                   <FaPlay size={10} className="mr-1" />
@@ -223,14 +223,14 @@ const MessageItem = React.memo(({
                     <span>編集</span>
                   </button>
                   {showEditMenu && (
-                    <div className={`absolute z-20 mt-1 left-0 w-36 rounded-lg border shadow-lg overflow-hidden ${isDarkMode ? 'bg-slate-800 border-slate-600' : 'bg-white border-slate-200'}`}>
+                    <div className={`absolute z-20 mt-1 left-0 w-36 rounded-lg border shadow-lg overflow-hidden ${isDarkMode ? 'bg-[#1a222d] border-slate-600' : 'bg-white border-slate-200'}`}>
                       <button
                         onClick={() => {
                           setShowEditMenu(false);
                           if (handleOpenAIEditMessageModal) handleOpenAIEditMessageModal(msg);
                           else handleEditMessage(msg.id, msg.text, true);
                         }}
-                        className={`w-full flex items-center gap-1.5 px-3 py-2 text-left text-xs ${isDarkMode ? 'text-indigo-300 hover:bg-slate-700' : 'text-indigo-600 hover:bg-indigo-50'}`}
+                        className={`w-full flex items-center gap-1.5 px-3 py-2 text-left text-xs ${isDarkMode ? 'text-indigo-300 hover:bg-[#2b3745]' : 'text-indigo-600 hover:bg-indigo-50'}`}
                       >
                         <FaMagic size={10} />
                         AIで編集 <span className="opacity-60">（既定）</span>
@@ -240,7 +240,7 @@ const MessageItem = React.memo(({
                           setShowEditMenu(false);
                           handleEditMessage(msg.id, msg.text, true);
                         }}
-                        className={`w-full flex items-center gap-1.5 px-3 py-2 text-left text-xs border-t ${isDarkMode ? 'text-slate-300 hover:bg-slate-700 border-slate-600' : 'text-slate-600 hover:bg-slate-50 border-slate-200'}`}
+                        className={`w-full flex items-center gap-1.5 px-3 py-2 text-left text-xs border-t ${isDarkMode ? 'text-slate-300 hover:bg-[#2b3745] border-slate-600' : 'text-slate-600 hover:bg-slate-50 border-slate-200'}`}
                       >
                         <FaEdit size={10} />
                         手動で編集
@@ -260,7 +260,7 @@ const MessageItem = React.memo(({
                 <button
                   onClick={() => handleUndoMessageEdit(msg.id)}
                   disabled={isSending}
-                  className={`mt-1 flex items-center px-1.5 py-0.5 rounded-md text-[10px] transition-colors disabled:opacity-50 ${isDarkMode ? 'text-amber-300 hover:text-amber-200 hover:bg-slate-700' : 'text-amber-600 hover:text-amber-700 hover:bg-slate-200'}`}
+                  className={`mt-1 flex items-center px-1.5 py-0.5 rounded-md text-[10px] transition-colors disabled:opacity-50 ${isDarkMode ? 'text-amber-300 hover:text-amber-200 hover:bg-[#2b3745]' : 'text-amber-600 hover:text-amber-700 hover:bg-slate-200'}`}
                   title={`編集前に戻す (${msg.editHistory.length}件)`}
                 >
                   <FaUndo size={9} className="mr-1" />
@@ -270,7 +270,7 @@ const MessageItem = React.memo(({
               {msg.sender === 'user' && !currentConversation?.isCharToCharConversation && !isSending && (
                 <button
                   onClick={() => handleEditMessage(msg.id, msg.text)}
-                  className={`mt-1 p-1 rounded-full ${isDarkMode ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-700' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-300'} transition-colors`}
+                  className={`mt-1 p-1 rounded-full ${isDarkMode ? 'text-slate-400 hover:text-slate-200 hover:bg-[#2b3745]' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-300'} transition-colors`}
                   title="編集"
                 >
                   <FaEdit size={10} />

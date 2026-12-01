@@ -24,9 +24,9 @@ const CharacterSelectionModal: React.FC<CharacterSelectionModalProps> = ({
 }) => {
   if (!isOpen) return null;
 
-  const panelBgColor = isDarkMode ? 'bg-slate-800' : 'bg-white';
+  const panelBgColor = isDarkMode ? 'bg-[#1a222d]' : 'bg-white';
   const textColor = isDarkMode ? 'text-slate-200' : 'text-slate-700';
-  const cardBgColor = isDarkMode ? 'bg-slate-700' : 'bg-slate-100';
+  const cardBgColor = isDarkMode ? 'bg-[#232d3a]' : 'bg-slate-100';
   const cardHoverBgColor = isDarkMode ? 'hover:bg-slate-600' : 'hover:bg-slate-200';
 
   return (
@@ -77,7 +77,7 @@ const CharacterSelectionModal: React.FC<CharacterSelectionModalProps> = ({
           </div>
         </div>
         <div className="text-center mt-6">
-            <button onClick={onClose} className={`px-6 py-2 rounded-lg border ${isDarkMode ? 'border-slate-600 hover:bg-slate-700' : 'border-slate-300 hover:bg-slate-100'} transition-colors`}>
+            <button onClick={onClose} className={`px-6 py-2 rounded-lg border ${isDarkMode ? 'border-slate-600 hover:bg-[#232d3a]' : 'border-slate-300 hover:bg-slate-100'} transition-colors`}>
                 閉じる
             </button>
         </div>

@@ -28,7 +28,7 @@ const RemixTreeModal: React.FC<RemixTreeModalProps> = ({
   const [treeData, setTreeData] = useState<TreeNode | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const generalPanelBgColor = isDarkMode ? 'bg-slate-800' : 'bg-white';
+  const generalPanelBgColor = isDarkMode ? 'bg-[#1a222d]' : 'bg-white';
   const generalTextColor = isDarkMode ? 'text-slate-200' : 'text-slate-700';
   const lineColor = isDarkMode ? 'border-slate-600' : 'border-slate-300';
 

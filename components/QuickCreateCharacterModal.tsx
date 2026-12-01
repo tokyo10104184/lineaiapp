@@ -91,9 +91,9 @@ const QuickCreateCharacterModal: React.FC<QuickCreateCharacterModalProps> = ({
     }
   };
 
-  const panelBgColor = isDarkMode ? 'bg-slate-800' : 'bg-white';
+  const panelBgColor = isDarkMode ? 'bg-[#1a222d]' : 'bg-white';
   const textColor = isDarkMode ? 'text-slate-200' : 'text-slate-700';
-  const inputBgColor = isDarkMode ? 'bg-slate-700' : 'bg-slate-100';
+  const inputBgColor = isDarkMode ? 'bg-[#232d3a]' : 'bg-slate-100';
   const borderColor = isDarkMode ? 'border-slate-600' : 'border-slate-300';
 
   return (
@@ -101,7 +101,7 @@ const QuickCreateCharacterModal: React.FC<QuickCreateCharacterModalProps> = ({
       <div className={`${panelBgColor} ${textColor} p-6 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-y-auto custom-scrollbar`}>
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-2xl font-bold">AIでキャラクターをクイック作成</h2>
-          <button onClick={onClose} className={`p-1.5 rounded-full hover:${isDarkMode?'bg-slate-700/70':'bg-slate-200/70'} transition-colors`}>
+          <button onClick={onClose} className={`p-1.5 rounded-full hover:${isDarkMode?'bg-[#232d3a]/70':'bg-slate-200/70'} transition-colors`}>
             <FaTimes size={22} />
           </button>
         </div>
@@ -134,7 +134,7 @@ const QuickCreateCharacterModal: React.FC<QuickCreateCharacterModalProps> = ({
                                   setEditingPersonaPrompt(isEditingThis ? null : key);
                                 }}
                                 className={`w-full py-1.5 px-2 text-xs rounded flex items-center justify-between ${
-                                  isDarkMode ? 'bg-slate-700 hover:bg-slate-600 text-indigo-300' : 'bg-slate-100 hover:bg-slate-200 text-indigo-600'
+                                  isDarkMode ? 'bg-[#232d3a] hover:bg-slate-600 text-indigo-300' : 'bg-slate-100 hover:bg-slate-200 text-indigo-600'
                                 } transition-colors`}
                               >
                                 <span className="flex items-center"><FaEdit className="mr-1" /> プロンプト閲覧・編集</span>
@@ -212,7 +212,7 @@ const QuickCreateCharacterModal: React.FC<QuickCreateCharacterModalProps> = ({
                     type="button"
                     onClick={() => setShowStep2PromptEditor(!showStep2PromptEditor)}
                     className={`w-full py-2 px-3 text-xs rounded-lg flex items-center justify-between ${
-                      isDarkMode ? 'bg-slate-700/60 hover:bg-slate-700 text-slate-300' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                      isDarkMode ? 'bg-[#232d3a]/60 hover:bg-[#232d3a] text-slate-300' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                     } transition-colors`}
                   >
                     <span className="flex items-center font-medium">
@@ -223,7 +223,7 @@ const QuickCreateCharacterModal: React.FC<QuickCreateCharacterModalProps> = ({
                   </button>
 
                   {showStep2PromptEditor && (
-                    <div className="mt-3 p-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800/80 space-y-2">
+                    <div className="mt-3 p-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-[#1a222d]/80 space-y-2">
                       <div className="flex justify-between items-center">
                         <label className="block text-xs font-semibold text-indigo-400">
                           {CREATOR_PERSONAS[selectedPersona].name} のシステムプロンプト

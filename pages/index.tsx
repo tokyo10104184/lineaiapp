@@ -40,8 +40,8 @@ const LIGHT_MODE_CHAT_BACKGROUNDS = {
     'ペールグレー': '#f1f5f9', // Default light
 };
 const DARK_MODE_CHAT_BACKGROUNDS = {
-    'ダークスレート': '#1e293b', // Default dark
-    'ナイトブラック': '#0f172a', // Root bg
+    'ダークスレート': '#18212c', // Default dark - softer than slate-800
+    'ナイトブラック': '#121820', // Root bg - not pure black
 };
 
 const QUICK_MESSAGES = [
@@ -1548,10 +1548,10 @@ export default function Home() {
   }, [conversations, currentCharacterId]);
 
   const isLineDark = useMemo(() => lineThemeActive && isDarkMode, [lineThemeActive, isDarkMode]);
-  const generalTextColor = useMemo(() => (isDarkMode ? 'text-slate-200' : 'text-slate-700'), [isDarkMode]);
-  const generalPanelBgColor = useMemo(() => (isDarkMode ? 'bg-slate-800' : 'bg-white'), [isDarkMode]);
-  const generalInputFieldBgColor = useMemo(() => (isDarkMode ? 'bg-slate-700' : 'bg-slate-100'), [isDarkMode]);
-  const generalBorderColor = useMemo(() => (isDarkMode ? 'border-slate-700' : 'border-slate-300'), [isDarkMode]);
+  const generalTextColor = useMemo(() => (isDarkMode ? 'text-[#dbe3ec]' : 'text-slate-700'), [isDarkMode]);
+  const generalPanelBgColor = useMemo(() => (isDarkMode ? 'bg-[#1a222d]' : 'bg-white'), [isDarkMode]);
+  const generalInputFieldBgColor = useMemo(() => (isDarkMode ? 'bg-[#232d3a]' : 'bg-slate-100'), [isDarkMode]);
+  const generalBorderColor = useMemo(() => (isDarkMode ? 'border-[#334155]' : 'border-slate-300'), [isDarkMode]);
   const sidebarActualTextColor = generalTextColor;
   const sidebarActualPanelBgColor = generalPanelBgColor;
   const sidebarActualBorderColor = generalBorderColor;
@@ -1562,7 +1562,7 @@ export default function Home() {
       : (isDarkMode ? DARK_MODE_CHAT_BACKGROUNDS['ダークスレート'] : LIGHT_MODE_CHAT_BACKGROUNDS['ペールグレー'])
   ), [lineThemeActive, isLineDark, isDarkMode]);
   const chatHeaderActualBgClass = useMemo(() => (
-      lineThemeActive ? '' : (isDarkMode ? 'bg-slate-800' : 'bg-white')
+      lineThemeActive ? '' : (isDarkMode ? 'bg-[#1a222d]' : 'bg-white')
   ), [lineThemeActive, isDarkMode]);
   const chatHeaderActualBgStyle = useMemo(() => (
       lineThemeActive ? { backgroundColor: chatMessagesListActualBg } : {}
@@ -1571,22 +1571,22 @@ export default function Home() {
       lineThemeActive ? (isLineDark ? 'text-slate-200' : 'text-slate-800') : generalTextColor
   ), [lineThemeActive, isLineDark, generalTextColor]);
   const inputBarContainerActualBg = useMemo(() => (
-      lineThemeActive ? (isLineDark ? 'bg-slate-900' : 'bg-slate-100') : (isDarkMode ? 'bg-slate-800' : 'bg-slate-50')
+      lineThemeActive ? (isLineDark ? 'bg-[#161e28]' : 'bg-slate-100') : (isDarkMode ? 'bg-[#1a222d]' : 'bg-slate-50')
   ), [lineThemeActive, isLineDark, isDarkMode]);
-  const inputFieldActualBgColor = useMemo(() => (isDarkMode ? 'bg-slate-700' : 'bg-white'), [isDarkMode]);
+  const inputFieldActualBgColor = useMemo(() => (isDarkMode ? 'bg-[#232d3a]' : 'bg-white'), [isDarkMode]);
   const inputFieldActualTextColor = generalTextColor;
   const inputFieldActualBorderColor = generalBorderColor;
   const rootPageActualBg = useMemo(() => (
-      lineThemeActive ? (isLineDark ? DARK_MODE_CHAT_BACKGROUNDS['ナイトブラック'] : LIGHT_MODE_CHAT_BACKGROUNDS['青空']) : (isDarkMode ? 'bg-slate-900' : 'bg-slate-100')
+      lineThemeActive ? (isLineDark ? DARK_MODE_CHAT_BACKGROUNDS['ナイトブラック'] : LIGHT_MODE_CHAT_BACKGROUNDS['青空']) : (isDarkMode ? 'bg-[#121820]' : 'bg-slate-100')
   ), [lineThemeActive, isLineDark, isDarkMode]);
   const lineThemeGeneralTextColor = useMemo(() => (
-      isLineDark ? 'text-slate-200' : 'text-slate-800'
+      isLineDark ? 'text-[#dbe3ec]' : 'text-slate-800'
   ), [isLineDark]);
   const effectiveTextColor = useMemo(() => (
       lineThemeActive ? lineThemeGeneralTextColor : generalTextColor
   ), [lineThemeActive, lineThemeGeneralTextColor, generalTextColor]);
   const timeAndReadStatusColor = useMemo(() => (
-      isDarkMode || (lineThemeActive && isLineDark) ? 'text-slate-500' : 'text-slate-400'
+      isDarkMode || (lineThemeActive && isLineDark) ? 'text-[#94a3b8]' : 'text-slate-400'
   ), [isDarkMode, lineThemeActive, isLineDark]);
 
   const deleteConversationCallback = useCallback((e: React.MouseEvent, convId: string) => {
@@ -2090,7 +2090,7 @@ export default function Home() {
             ${sidebarActualPanelBgColor} border-r ${sidebarActualBorderColor}
             overflow-hidden flex flex-col shadow-2xl lg:shadow-xl h-full
         `}>
-          <div className={`p-4 border-b ${sidebarActualBorderColor} ${isDarkMode ? 'bg-gradient-to-br from-slate-800 to-slate-900' : 'bg-gradient-to-br from-indigo-600 to-purple-700'}`}>
+          <div className={`p-4 border-b ${sidebarActualBorderColor} ${isDarkMode ? 'bg-gradient-to-br from-[#1e2836] to-[#161e28]' : 'bg-gradient-to-br from-indigo-600 to-purple-700'}`}>
             <div className="flex justify-between items-center">
               <h1 className={`font-semibold text-xl flex items-center ${sidebarHeaderTextColor}`}> <FaRobot className="mr-2.5 text-2xl" /> Kint </h1>
               <div className="flex items-center space-x-2">
@@ -2345,7 +2345,7 @@ export default function Home() {
                     </div>
                     {currentConversation && !currentConversation.isCharToCharConversation && QUICK_MESSAGES.length > 0 && (
                     <div className={`px-4 pt-2.5 pb-2 border-t ${lineThemeActive ? (isLineDark ? 'border-slate-700' : 'border-transparent') : generalBorderColor} ${isDarkMode || (lineThemeActive && isLineDark)? 'bg-slate-700/80' : (lineThemeActive ? 'bg-sky-100/80' : 'bg-slate-100/80')} backdrop-blur-sm`}>
-                        <div className="flex flex-wrap gap-2"> {QUICK_MESSAGES.slice(0,6).map(qm => ( <button key={qm.id} onClick={() => sendQuickMessage(qm.text)} className={`px-3.5 py-1.5 text-xs rounded-full shadow-sm ${ isDarkMode || (lineThemeActive && isLineDark) ? 'bg-slate-600 hover:bg-slate-500 active:bg-slate-400 text-slate-100' : (lineThemeActive ? 'bg-white hover:bg-slate-50 active:bg-slate-100 text-sky-700 border border-sky-300' : 'bg-white hover:bg-slate-200 active:bg-slate-300 text-slate-700 border border-slate-200') } transition-all duration-150 ease-in-out`}> {qm.text} </button> ))} </div>
+                        <div className="flex flex-wrap gap-2"> {QUICK_MESSAGES.slice(0,6).map(qm => ( <button key={qm.id} onClick={() => sendQuickMessage(qm.text)} className={`px-3.5 py-1.5 text-xs rounded-full shadow-sm ${ isDarkMode || (lineThemeActive && isLineDark) ? 'bg-[#26313e] hover:bg-[#304052] active:bg-[#3a4b5e] text-[#dbe3ec]' : (lineThemeActive ? 'bg-white hover:bg-slate-50 active:bg-slate-100 text-sky-700 border border-sky-300' : 'bg-white hover:bg-slate-200 active:bg-slate-300 text-slate-700 border border-slate-200') } transition-all duration-150 ease-in-out`}> {qm.text} </button> ))} </div>
                     </div>
                     )}
                     {((currentConversation && !currentConversation.isCharToCharConversation && !currentConversation.isGroupChat && currentCharacterForNormalChat) || (currentConversation && currentConversation.isGroupChat)) && (
@@ -2635,20 +2635,20 @@ export default function Home() {
 
        <style jsx global>{`
         .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: ${isDarkMode ? 'rgba(30, 41, 59, 0.5)' : 'rgba(241, 245, 249, 0.5)'}; border-radius: 10px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: ${isDarkMode ? '#475569' : '#94a3b8'}; border-radius: 10px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: ${isDarkMode ? '#64748b' : '#64748b'}; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: ${isDarkMode ? 'rgba(24, 33, 44, 0.6)' : 'rgba(241, 245, 249, 0.5)'}; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: ${isDarkMode ? '#3b4a5d' : '#94a3b8'}; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: ${isDarkMode ? '#4f6178' : '#64748b'}; }
         body {
           overscroll-behavior-y: contain;
           font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
           -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
         }
-        ::selection { background-color: ${isDarkMode ? '#4338ca' : '#4f46e5'}; color: white; }
+        ::selection { background-color: ${isDarkMode ? '#3f4f7a' : '#4f46e5'}; color: ${isDarkMode ? '#eef3f9' : 'white'}; }
         .shadow-top-sm { box-shadow: 0 -1px 3px 0 rgba(0,0,0,0.03), 0 -1px 2px -1px rgba(0,0,0,0.03); }
         ${isDarkMode ? `.shadow-top-sm { box-shadow: 0 -1px 3px 0 rgba(255,255,255,0.02), 0 -1px 2px -1px rgba(255,255,255,0.01); }` : ''}
       `}</style>
 
-      <footer className={`text-center p-4 text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-600'} mt-auto`}>
+      <footer className={`text-center p-4 text-xs ${isDarkMode ? 'text-[#94a3b8]' : 'text-gray-600'} mt-auto`}>
         <p className="cursor-pointer" onClick={() => setIsFooterOpen(!isFooterOpen)}>
           {isFooterOpen ? '▼' : '▲'} アプリ情報
         </p>

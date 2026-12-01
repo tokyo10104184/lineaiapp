@@ -25,12 +25,12 @@ const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
     return null;
   }
 
-  const panelBgColor = isDarkMode ? 'bg-slate-800' : 'bg-white';
+  const panelBgColor = isDarkMode ? 'bg-[#1a222d]' : 'bg-white';
   const titleTextColor = isDarkMode ? 'text-slate-100' : 'text-slate-900';
   const messageTextColor = isDarkMode ? 'text-slate-300' : 'text-slate-700';
   const cancelButtonBorderColor = isDarkMode ? 'border-slate-600' : 'border-slate-300';
   const cancelButtonTextColor = isDarkMode ? 'text-slate-200' : 'text-slate-700';
-  const cancelButtonHoverBgColor = isDarkMode ? 'hover:bg-slate-700' : 'hover:bg-slate-50';
+  const cancelButtonHoverBgColor = isDarkMode ? 'hover:bg-[#232d3a]' : 'hover:bg-slate-50';
 
   // Specific styling for confirm button (often red for destructive actions)
   const confirmButtonBgColor = 'bg-red-600';

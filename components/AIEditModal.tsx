@@ -135,9 +135,9 @@ const AIEditModal: React.FC<AIEditModalProps> = ({
     }
   };
 
-  const panelBg = isDarkMode ? 'bg-slate-800' : 'bg-white';
+  const panelBg = isDarkMode ? 'bg-[#1a222d]' : 'bg-white';
   const textColor = isDarkMode ? 'text-slate-200' : 'text-slate-800';
-  const inputBg = isDarkMode ? 'bg-slate-700' : 'bg-slate-100';
+  const inputBg = isDarkMode ? 'bg-[#232d3a]' : 'bg-slate-100';
   const borderColor = isDarkMode ? 'border-slate-700' : 'border-slate-300';
 
   const renderDiff = (original: any, changed: any) => {
@@ -148,7 +148,7 @@ const AIEditModal: React.FC<AIEditModalProps> = ({
         const changedValue = changed[key as keyof Character];
         if (originalValue !== changedValue) {
           return (
-            <div key={key} className={`p-2 rounded-md ${isDarkMode ? 'bg-slate-700/50' : 'bg-slate-100'}`}>
+            <div key={key} className={`p-2 rounded-md ${isDarkMode ? 'bg-[#232d3a]/50' : 'bg-slate-100'}`}>
               <p className="text-xs font-semibold opacity-70 mb-1 capitalize">{key === 'systemPrompt' ? 'System Prompt' : key}</p>
               <p className="text-xs text-red-400 line-through whitespace-pre-wrap">{String(originalValue)}</p>
               <p className="text-xs text-green-400 whitespace-pre-wrap">{String(changedValue)}</p>
@@ -229,7 +229,7 @@ const AIEditModal: React.FC<AIEditModalProps> = ({
                               setEditingPersonaPrompt(isEditingThis ? null : key);
                             }}
                             className={`w-full py-1 px-2 text-xs rounded flex items-center justify-between ${
-                              isDarkMode ? 'bg-slate-700 hover:bg-slate-600 text-indigo-300' : 'bg-slate-100 hover:bg-slate-200 text-indigo-600'
+                              isDarkMode ? 'bg-[#232d3a] hover:bg-slate-600 text-indigo-300' : 'bg-slate-100 hover:bg-slate-200 text-indigo-600'
                             } transition-colors`}
                           >
                             <span className="flex items-center"><FaEdit className="mr-1" /> プロンプト閲覧・編集</span>

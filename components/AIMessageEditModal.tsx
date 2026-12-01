@@ -135,9 +135,9 @@ ${instruction}
     }
   };
 
-  const panelBg = isDarkMode ? 'bg-slate-800' : 'bg-white';
+  const panelBg = isDarkMode ? 'bg-[#1a222d]' : 'bg-white';
   const textColor = isDarkMode ? 'text-slate-200' : 'text-slate-800';
-  const inputBg = isDarkMode ? 'bg-slate-700' : 'bg-slate-100';
+  const inputBg = isDarkMode ? 'bg-[#232d3a]' : 'bg-slate-100';
   const borderColor = isDarkMode ? 'border-slate-700' : 'border-slate-300';
 
   return (
@@ -189,7 +189,7 @@ ${instruction}
             <div className="space-y-3">
               <div>
                 <p className="text-xs font-semibold opacity-70 mb-1">AIによる修正案:</p>
-                <div className={`p-3 rounded-md border ${isDarkMode ? 'bg-slate-700/60 border-slate-600' : 'bg-slate-50 border-slate-200'}`}>
+                <div className={`p-3 rounded-md border ${isDarkMode ? 'bg-[#232d3a]/60 border-slate-600' : 'bg-slate-50 border-slate-200'}`}>
                   <p className="text-sm whitespace-pre-wrap">{proposedText}</p>
                 </div>
               </div>

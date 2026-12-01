@@ -114,10 +114,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
 
   if (!isOpen) return null;
 
-  const panelBgColor = isDarkMode ? 'bg-slate-800' : 'bg-white';
-  const textColor = isDarkMode ? 'text-slate-200' : 'text-slate-700';
-  const inputBgColor = isDarkMode ? 'bg-slate-700' : 'bg-slate-100';
-  const borderColor = isDarkMode ? 'border-slate-600' : 'border-slate-300';
+  const panelBgColor = isDarkMode ? 'bg-[#1a222d]' : 'bg-white';
+  const textColor = isDarkMode ? 'text-[#dbe3ec]' : 'text-slate-700';
+  const inputBgColor = isDarkMode ? 'bg-[#232d3a]' : 'bg-slate-100';
+  const borderColor = isDarkMode ? 'border-[#3b4a5d]' : 'border-slate-300';
 
   const selectedEndpoint = customEndpoints.find((ep) => ep.id === selectedCustomEndpointId) || null;
 
@@ -201,7 +201,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
       <div className={`${panelBgColor} ${textColor} p-6 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col`}>
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-2xl font-bold">設定</h2>
-          <button onClick={onClose} className={`p-1.5 rounded-full hover:${isDarkMode?'bg-slate-700/70':'bg-slate-200/70'} transition-colors`}>
+          <button onClick={onClose} className={`p-1.5 rounded-full hover:${isDarkMode?'bg-[#232d3a]/70':'bg-slate-200/70'} transition-colors`}>
             <FaTimes size={22} />
           </button>
         </div>
@@ -396,7 +396,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                           className={`flex items-center gap-2 rounded-lg border transition-colors ${
                             isSelected
                               ? 'border-indigo-500 bg-indigo-500/10'
-                              : `${borderColor} ${isDarkMode ? 'hover:bg-slate-700/60' : 'hover:bg-slate-50'}`
+                              : `${borderColor} ${isDarkMode ? 'hover:bg-[#2b3745]/60' : 'hover:bg-slate-50'}`
                           }`}
                         >
                           <button
@@ -538,7 +538,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                   <label className={`block text-sm font-medium`}>Temperature (創造性)</label>
                   <span className="text-sm font-mono text-indigo-400">{temperature.toFixed(1)}</span>
               </div>
-              <input type="range" min="0.1" max="1.5" step="0.1" value={temperature} onChange={(e) => setTemperature(parseFloat(e.target.value))} className={`w-full h-2 rounded-lg appearance-none cursor-pointer ${isDarkMode ? 'bg-slate-700 accent-indigo-500' : 'bg-slate-200 accent-indigo-500'}`} />
+              <input type="range" min="0.1" max="1.5" step="0.1" value={temperature} onChange={(e) => setTemperature(parseFloat(e.target.value))} className={`w-full h-2 rounded-lg appearance-none cursor-pointer ${isDarkMode ? 'bg-[#232d3a] accent-indigo-500' : 'bg-slate-200 accent-indigo-500'}`} />
             </div>
             <ToggleSwitch
               label="検閲を使用"
