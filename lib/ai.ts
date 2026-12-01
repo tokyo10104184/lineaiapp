@@ -363,7 +363,15 @@ function normalizeModelList(data: any, provider: AIProvider): AvailableModel[] {
     });
   }
 
-  return models.sort((a, b) => a.id.localeCompare(b.id));
+  // Free models first, then alphabetical by id.
+  const isFree = (model: AvailableModel) =>
+    /free/i.test(model.id) || /free/i.test(model.name || '');
+
+  return models.sort((a, b) => {
+    const freeDiff = Number(isFree(b)) - Number(isFree(a));
+    if (freeDiff !== 0) return freeDiff;
+    return a.id.localeCompare(b.id);
+  });
 }
 
 // Fetches the list of models available for the given provider / endpoint.
