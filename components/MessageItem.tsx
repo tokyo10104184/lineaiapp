@@ -152,7 +152,7 @@ const MessageItem = React.memo(({
             </div>
           ) : (
             <div className={bubbleClass}>
-              {msg.appliedScenario && (
+              {(messageSenderIsUser || currentConversation?.isCharToCharConversation) && msg.appliedScenario && (
                 <div className={`mb-1.5 flex items-center gap-1 text-[10px] font-medium ${isDarkMode ? 'text-indigo-300' : 'text-indigo-600'}`} title={msg.appliedScenario}>
                   <FaScroll size={9} />
                   シナリオ適用済み

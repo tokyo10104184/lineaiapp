@@ -881,6 +881,7 @@ export default function Home() {
                         editHistory: [...(originalMessage.editHistory || []), originalMessage.text],
                         timestamp: new Date(),
                         imageUrl: originalMessage.imageUrl,
+                        appliedScenario: scenarioForThisTurn || undefined,
                     };
 
                     const newMessages = [...conv.messages.slice(0, messageIndex), updatedMessage];
@@ -894,7 +895,8 @@ export default function Home() {
         } else {
             const userMessage: Message = {
                 id: `${Date.now()}-user`, sender: 'user', text: textToSend, timestamp: new Date(),
-                isRead: false, imageUrl: localImageDataUrl
+                isRead: false, imageUrl: localImageDataUrl,
+                appliedScenario: scenarioForThisTurn || undefined
             };
             userMessageIdForReadUpdate = userMessage.id;
             setConversations(prev => prev.map(conv =>
