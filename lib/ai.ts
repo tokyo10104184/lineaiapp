@@ -190,6 +190,33 @@ export async function getAiResponseRaw(payload: ChutesApiRequestBody, stream: bo
     }
 
     return response;
+  } else if (selectedProvider === 'logfare') {
+    const apiKey = payload.apiKey || process.env.LOGFARE_API_KEY;
+    if (!apiKey) {
+      throw new Error("Logfare APIキーが設定されていません。設定画面からLogfare APIキーを入力してください。");
+    }
+
+    const response = await fetch("https://logfare.ai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: model,
+        messages: messages,
+        temperature: temperature,
+        stream: stream,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("Logfare API Error:", response.status, errorText);
+      throw new Error(`Logfare API error: ${errorText}`);
+    }
+
+    return response;
   } else if (selectedProvider === 'custom') {
     const apiKey = payload.apiKey;
     const baseUrl = payload.baseUrl?.trim();
@@ -428,6 +455,11 @@ export async function getAvailableModels(payload: ModelListRequest): Promise<Ava
     }
     headers.Authorization = `Bearer ${apiKey}`;
     urls = ['https://api.numes.ai/api/v1/models', 'https://api.numes.ai/v1/models'];
+  } else if (provider === 'logfare') {
+    // /v1/models is public; sending the key also exposes private models.
+    const apiKey = payload.apiKey || process.env.LOGFARE_API_KEY;
+    if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+    urls = ['https://logfare.ai/v1/models'];
   } else if (provider === 'aihubmix') {
     const apiKey = payload.apiKey || process.env.AIHUBMIX_API_KEY;
     if (!apiKey) {

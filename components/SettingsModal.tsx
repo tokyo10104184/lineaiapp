@@ -22,6 +22,8 @@ interface SettingsModalProps {
   setNumesApiKey?: (key: string) => void;
   aihubmixApiKey?: string;
   setAihubmixApiKey?: (key: string) => void;
+  logfareApiKey?: string;
+  setLogfareApiKey?: (key: string) => void;
   cloudflareApiKey?: string;
   setCloudflareApiKey?: (key: string) => void;
   cloudflareAccountId?: string;
@@ -91,6 +93,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   setNumesApiKey,
   aihubmixApiKey = '',
   setAihubmixApiKey,
+  logfareApiKey = '',
+  setLogfareApiKey,
   cloudflareApiKey = '',
   setCloudflareApiKey,
   cloudflareAccountId = '',
@@ -282,6 +286,19 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                 <button
                   type="button"
                   onClick={() => {
+                    if (setProvider) setProvider('logfare');
+                  }}
+                  className={`py-1.5 px-2 text-xs font-medium rounded-lg border transition-colors ${
+                    provider === 'logfare'
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : `${inputBgColor} ${textColor} ${borderColor}`
+                  }`}
+                >
+                  Logfare
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
                     if (setProvider) setProvider('cloudflare');
                   }}
                   className={`py-1.5 px-2 text-xs font-medium rounded-lg border transition-colors ${
@@ -354,6 +371,21 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                 />
                 <div className={`text-xs mt-1.5 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
                   Numesダッシュボード (numes.ai/dashboard/keys) で取得したAPIキーを入力してください。ブラウザに保存されます。
+                </div>
+              </div>
+            )}
+            {provider === 'logfare' && (
+              <div>
+                <label className="block text-sm font-medium mb-1.5">Logfare APIキー</label>
+                <input
+                  type="password"
+                  className={`w-full px-3 py-2.5 border rounded-lg text-sm shadow-sm ${inputBgColor} ${textColor} ${borderColor} focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors`}
+                  value={logfareApiKey}
+                  onChange={(e) => setLogfareApiKey && setLogfareApiKey(e.target.value)}
+                  placeholder="ログフェアのAPIキーを入力..."
+                />
+                <div className={`text-xs mt-1.5 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                  Logfare (logfare.ai) で取得したAPIキーを入力してください。モデル一覧はキーなしでも取得できます。ブラウザに保存されます。
                 </div>
               </div>
             )}
@@ -526,6 +558,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                     ? "例: openai/gpt-6-luna"
                     : provider === 'aihubmix'
                     ? "例: gpt-4o-mini / gemini-2.5-flash"
+                    : provider === 'logfare'
+                    ? "例: logfare/auto / kimi-k2.5"
                     : provider === 'cloudflare'
                     ? "例: @cf/meta/llama-3.1-8b-instruct"
                     : provider === 'custom'
@@ -561,6 +595,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                   ? 'NumesのモデルIDを入力してください (例: openai/gpt-6-luna)'
                   : provider === 'aihubmix'
                   ? 'AIHubMixのモデルIDを入力してください (例: gpt-4o-mini, gemini-2.5-flash)'
+                  : provider === 'logfare'
+                  ? 'LogfareのモデルIDを入力してください (例: logfare/auto, kimi-k2.5)'
                   : provider === 'cloudflare'
                   ? 'Cloudflare Workers AIのモデル名を入力してください (例: @cf/meta/llama-3.1-8b-instruct)'
                   : provider === 'custom'
