@@ -20,6 +20,8 @@ interface SettingsModalProps {
   setGroqApiKey?: (key: string) => void;
   numesApiKey?: string;
   setNumesApiKey?: (key: string) => void;
+  aihubmixApiKey?: string;
+  setAihubmixApiKey?: (key: string) => void;
   cloudflareApiKey?: string;
   setCloudflareApiKey?: (key: string) => void;
   cloudflareAccountId?: string;
@@ -87,6 +89,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   setGroqApiKey,
   numesApiKey = '',
   setNumesApiKey,
+  aihubmixApiKey = '',
+  setAihubmixApiKey,
   cloudflareApiKey = '',
   setCloudflareApiKey,
   cloudflareAccountId = '',
@@ -209,13 +213,13 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
           <SettingSection title="AI設定">
             <div>
               <label className="block text-sm font-medium mb-1.5">APIプロバイダー</label>
-              <div className="grid grid-cols-2 gap-2 mb-3">
+              <div className="grid grid-cols-3 gap-1.5 mb-3">
                 <button
                   type="button"
                   onClick={() => {
                     if (setProvider) setProvider('openrouter');
                   }}
-                  className={`py-2 px-3 text-sm font-medium rounded-lg border transition-colors ${
+                  className={`py-1.5 px-2 text-xs font-medium rounded-lg border transition-colors ${
                     provider === 'openrouter'
                       ? 'bg-indigo-600 text-white border-indigo-600'
                       : `${inputBgColor} ${textColor} ${borderColor}`
@@ -228,7 +232,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                   onClick={() => {
                     if (setProvider) setProvider('gemini');
                   }}
-                  className={`py-2 px-3 text-sm font-medium rounded-lg border transition-colors ${
+                  className={`py-1.5 px-2 text-xs font-medium rounded-lg border transition-colors ${
                     provider === 'gemini'
                       ? 'bg-indigo-600 text-white border-indigo-600'
                       : `${inputBgColor} ${textColor} ${borderColor}`
@@ -241,7 +245,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                   onClick={() => {
                     if (setProvider) setProvider('groq');
                   }}
-                  className={`py-2 px-3 text-sm font-medium rounded-lg border transition-colors ${
+                  className={`py-1.5 px-2 text-xs font-medium rounded-lg border transition-colors ${
                     provider === 'groq'
                       ? 'bg-indigo-600 text-white border-indigo-600'
                       : `${inputBgColor} ${textColor} ${borderColor}`
@@ -254,7 +258,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                   onClick={() => {
                     if (setProvider) setProvider('numes');
                   }}
-                  className={`py-2 px-3 text-sm font-medium rounded-lg border transition-colors ${
+                  className={`py-1.5 px-2 text-xs font-medium rounded-lg border transition-colors ${
                     provider === 'numes'
                       ? 'bg-indigo-600 text-white border-indigo-600'
                       : `${inputBgColor} ${textColor} ${borderColor}`
@@ -265,9 +269,22 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                 <button
                   type="button"
                   onClick={() => {
+                    if (setProvider) setProvider('aihubmix');
+                  }}
+                  className={`py-1.5 px-2 text-xs font-medium rounded-lg border transition-colors ${
+                    provider === 'aihubmix'
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : `${inputBgColor} ${textColor} ${borderColor}`
+                  }`}
+                >
+                  AIHubMix
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
                     if (setProvider) setProvider('cloudflare');
                   }}
-                  className={`py-2 px-3 text-sm font-medium rounded-lg border transition-colors ${
+                  className={`py-1.5 px-2 text-xs font-medium rounded-lg border transition-colors ${
                     provider === 'cloudflare'
                       ? 'bg-indigo-600 text-white border-indigo-600'
                       : `${inputBgColor} ${textColor} ${borderColor}`
@@ -285,7 +302,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                       setSelectedCustomEndpointId(customEndpoints[0].id);
                     }
                   }}
-                  className={`py-2 px-3 text-sm font-medium rounded-lg border transition-colors ${
+                  className={`py-1.5 px-2 text-xs font-medium rounded-lg border transition-colors ${
                     provider === 'custom'
                       ? 'bg-indigo-600 text-white border-indigo-600'
                       : `${inputBgColor} ${textColor} ${borderColor}`
@@ -337,6 +354,21 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                 />
                 <div className={`text-xs mt-1.5 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
                   Numesダッシュボード (numes.ai/dashboard/keys) で取得したAPIキーを入力してください。ブラウザに保存されます。
+                </div>
+              </div>
+            )}
+            {provider === 'aihubmix' && (
+              <div>
+                <label className="block text-sm font-medium mb-1.5">AIHubMix APIキー</label>
+                <input
+                  type="password"
+                  className={`w-full px-3 py-2.5 border rounded-lg text-sm shadow-sm ${inputBgColor} ${textColor} ${borderColor} focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors`}
+                  value={aihubmixApiKey}
+                  onChange={(e) => setAihubmixApiKey && setAihubmixApiKey(e.target.value)}
+                  placeholder="sk-gateway-..."
+                />
+                <div className={`text-xs mt-1.5 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                  AIHubMixコンソールで発行したAPIキーを入力してください。ブラウザに保存されます。
                 </div>
               </div>
             )}
@@ -492,6 +524,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                     ? "例: llama-3.3-70b-versatile"
                     : provider === 'numes'
                     ? "例: openai/gpt-6-luna"
+                    : provider === 'aihubmix'
+                    ? "例: gpt-4o-mini / gemini-2.5-flash"
                     : provider === 'cloudflare'
                     ? "例: @cf/meta/llama-3.1-8b-instruct"
                     : provider === 'custom'
@@ -525,6 +559,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                   ? 'Groqのモデル名を入力してください (例: llama-3.3-70b-versatile, llama-3.1-8b-instant)'
                   : provider === 'numes'
                   ? 'NumesのモデルIDを入力してください (例: openai/gpt-6-luna)'
+                  : provider === 'aihubmix'
+                  ? 'AIHubMixのモデルIDを入力してください (例: gpt-4o-mini, gemini-2.5-flash)'
                   : provider === 'cloudflare'
                   ? 'Cloudflare Workers AIのモデル名を入力してください (例: @cf/meta/llama-3.1-8b-instruct)'
                   : provider === 'custom'

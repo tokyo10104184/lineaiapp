@@ -163,6 +163,33 @@ export async function getAiResponseRaw(payload: ChutesApiRequestBody, stream: bo
     }
 
     return response;
+  } else if (selectedProvider === 'aihubmix') {
+    const apiKey = payload.apiKey || process.env.AIHUBMIX_API_KEY;
+    if (!apiKey) {
+      throw new Error("AIHubMix APIキーが設定されていません。設定画面からAIHubMix APIキーを入力してください。");
+    }
+
+    const response = await fetch("https://aihubmix.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: model,
+        messages: messages,
+        temperature: temperature,
+        stream: stream,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("AIHubMix API Error:", response.status, errorText);
+      throw new Error(`AIHubMix API error: ${errorText}`);
+    }
+
+    return response;
   } else if (selectedProvider === 'custom') {
     const apiKey = payload.apiKey;
     const baseUrl = payload.baseUrl?.trim();
@@ -401,6 +428,13 @@ export async function getAvailableModels(payload: ModelListRequest): Promise<Ava
     }
     headers.Authorization = `Bearer ${apiKey}`;
     urls = ['https://api.numes.ai/api/v1/models', 'https://api.numes.ai/v1/models'];
+  } else if (provider === 'aihubmix') {
+    const apiKey = payload.apiKey || process.env.AIHUBMIX_API_KEY;
+    if (!apiKey) {
+      throw new Error("AIHubMix APIキーが設定されていません。設定画面からAIHubMix APIキーを入力してください。");
+    }
+    headers.Authorization = `Bearer ${apiKey}`;
+    urls = ['https://aihubmix.com/v1/models'];
   } else if (provider === 'cloudflare') {
     const apiKey = payload.apiKey || process.env.CLOUDFLARE_API_TOKEN;
     const accountId = payload.cloudflareAccountId || process.env.CLOUDFLARE_ACCOUNT_ID;

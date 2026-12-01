@@ -103,6 +103,7 @@ export default function Home() {
   const [geminiApiKey, setGeminiApiKey] = useState('')
   const [groqApiKey, setGroqApiKey] = useState('')
   const [numesApiKey, setNumesApiKey] = useState('')
+  const [aihubmixApiKey, setAihubmixApiKey] = useState('')
   const [cloudflareApiKey, setCloudflareApiKey] = useState('')
   const [cloudflareAccountId, setCloudflareAccountId] = useState('')
   const [customEndpoints, setCustomEndpoints] = useState<CustomEndpoint[]>([])
@@ -111,6 +112,7 @@ export default function Home() {
   const [geminiModel, setGeminiModel] = useState('gemini-2.5-flash')
   const [groqModel, setGroqModel] = useState('llama-3.3-70b-versatile')
   const [numesModel, setNumesModel] = useState('openai/gpt-6-luna')
+  const [aihubmixModel, setAihubmixModel] = useState('gpt-4o-mini')
   const [cloudflareModel, setCloudflareModel] = useState('@cf/meta/llama-3.1-8b-instruct')
 
   const selectedCustomEndpoint = useMemo(
@@ -122,15 +124,17 @@ export default function Home() {
     if (provider === 'gemini') return geminiModel;
     if (provider === 'groq') return groqModel;
     if (provider === 'numes') return numesModel;
+    if (provider === 'aihubmix') return aihubmixModel;
     if (provider === 'cloudflare') return cloudflareModel;
     if (provider === 'custom') return selectedCustomEndpoint?.model || '';
     return openRouterModel;
-  }, [provider, geminiModel, groqModel, numesModel, cloudflareModel, openRouterModel, selectedCustomEndpoint]);
+  }, [provider, geminiModel, groqModel, numesModel, aihubmixModel, cloudflareModel, openRouterModel, selectedCustomEndpoint]);
 
   const setModel = useCallback((newModel: string) => {
     if (provider === 'gemini') setGeminiModel(newModel);
     else if (provider === 'groq') setGroqModel(newModel);
     else if (provider === 'numes') setNumesModel(newModel);
+    else if (provider === 'aihubmix') setAihubmixModel(newModel);
     else if (provider === 'cloudflare') setCloudflareModel(newModel);
     else if (provider === 'custom') {
       if (!selectedCustomEndpointId) return;
@@ -143,10 +147,11 @@ export default function Home() {
     if (provider === 'gemini') return geminiApiKey;
     if (provider === 'groq') return groqApiKey;
     if (provider === 'numes') return numesApiKey;
+    if (provider === 'aihubmix') return aihubmixApiKey;
     if (provider === 'cloudflare') return cloudflareApiKey;
     if (provider === 'custom') return selectedCustomEndpoint?.apiKey || undefined;
     return undefined;
-  }, [provider, geminiApiKey, groqApiKey, numesApiKey, cloudflareApiKey, selectedCustomEndpoint]);
+  }, [provider, geminiApiKey, groqApiKey, numesApiKey, aihubmixApiKey, cloudflareApiKey, selectedCustomEndpoint]);
 
   const activeBaseUrl = useMemo(
     () => (provider === 'custom' ? selectedCustomEndpoint?.baseUrl || undefined : undefined),
@@ -303,6 +308,7 @@ export default function Home() {
         if (data.geminiApiKey) setGeminiApiKey(data.geminiApiKey);
         if (data.groqApiKey) setGroqApiKey(data.groqApiKey);
         if (data.numesApiKey) setNumesApiKey(data.numesApiKey);
+        if (data.aihubmixApiKey) setAihubmixApiKey(data.aihubmixApiKey);
         if (data.cloudflareApiKey) setCloudflareApiKey(data.cloudflareApiKey);
         if (data.cloudflareAccountId) setCloudflareAccountId(data.cloudflareAccountId);
         if (data.customPersonaPrompts) setCustomPersonaPrompts(data.customPersonaPrompts);
@@ -310,6 +316,7 @@ export default function Home() {
         if (data.geminiModel) setGeminiModel(data.geminiModel);
         if (data.groqModel) setGroqModel(data.groqModel);
         if (data.numesModel) setNumesModel(data.numesModel);
+        if (data.aihubmixModel) setAihubmixModel(data.aihubmixModel);
         if (data.cloudflareModel) setCloudflareModel(data.cloudflareModel);
         if (Array.isArray(data.customEndpoints)) {
           const loadedCustomEndpoints: CustomEndpoint[] = data.customEndpoints.map((ep: any, index: number) => ({
@@ -405,6 +412,7 @@ export default function Home() {
           geminiApiKey,
           groqApiKey,
           numesApiKey,
+          aihubmixApiKey,
           cloudflareApiKey,
           cloudflareAccountId,
           customEndpoints,
@@ -413,6 +421,7 @@ export default function Home() {
           geminiModel,
           groqModel,
           numesModel,
+          aihubmixModel,
           cloudflareModel,
           model,
           temperature,
@@ -420,7 +429,7 @@ export default function Home() {
         };
         localStorage.setItem('chatAppData', JSON.stringify(data));
     }
-  }, [conversations, characters, conversationMemories, currentConversationId, currentCharacterId, isDarkMode, useCensorship, streamResponse, lineThemeActive, isAutoReplying, chatFontSize, allowAICustomTextColor, provider, geminiApiKey, groqApiKey, numesApiKey, cloudflareApiKey, cloudflareAccountId, customEndpoints, selectedCustomEndpointId, openRouterModel, geminiModel, groqModel, numesModel, cloudflareModel, model, temperature, customPersonaPrompts]);
+  }, [conversations, characters, conversationMemories, currentConversationId, currentCharacterId, isDarkMode, useCensorship, streamResponse, lineThemeActive, isAutoReplying, chatFontSize, allowAICustomTextColor, provider, geminiApiKey, groqApiKey, numesApiKey, aihubmixApiKey, cloudflareApiKey, cloudflareAccountId, customEndpoints, selectedCustomEndpointId, openRouterModel, geminiModel, groqModel, numesModel, aihubmixModel, cloudflareModel, model, temperature, customPersonaPrompts]);
 
   const getMemoryPrompt = useCallback((convId: string) => {
     const summary = memoriesRef.current[convId]?.summary?.trim();
@@ -2038,6 +2047,8 @@ export default function Home() {
         setGroqApiKey={setGroqApiKey}
         numesApiKey={numesApiKey}
         setNumesApiKey={setNumesApiKey}
+        aihubmixApiKey={aihubmixApiKey}
+        setAihubmixApiKey={setAihubmixApiKey}
         cloudflareApiKey={cloudflareApiKey}
         setCloudflareApiKey={setCloudflareApiKey}
         cloudflareAccountId={cloudflareAccountId}

@@ -56,7 +56,7 @@ export interface Conversation {
   groupParticipantIds?: string[];
 }
 
-export type AIProvider = 'openrouter' | 'gemini' | 'groq' | 'numes' | 'cloudflare' | 'custom';
+export type AIProvider = 'openrouter' | 'gemini' | 'groq' | 'numes' | 'cloudflare' | 'aihubmix' | 'custom';
 
 // User-defined OpenAI-compatible endpoint. Each entry keeps its own API key,
 // which is persisted locally in the browser (localStorage).
